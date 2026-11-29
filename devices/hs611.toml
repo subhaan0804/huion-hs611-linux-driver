@@ -1,0 +1,180 @@
+# Device description for the Huion Inspiroy HS611.
+#
+# Everything specific to this model lives here. While `provisional` is true, values marked
+# UNCONFIRMED come from other drivers' source code rather than from a capture of a real tablet.
+# Correct them with the results of the capture session (docs/capture-session.md), then set
+# `provisional = false`.
+
+name = "Huion HS611"
+provisional = true
+body_mm = [333.4, 218.4]        # manual
+active_mm = [258.4, 161.5]      # manual
+
+# Where the pen area sits on the drawing. Size from the manual; position estimated.
+active_rect = { x = 0.1800, y = 0.1648, w = 0.7750, h = 0.7395 }
+
+[usb]
+vendor_id = 0x256c
+product_id = 0x006f
+firmware_prefix = "HUION_T19c_" # UNCONFIRMED (OpenTabletDriver)
+vendor_interface = 0            # read from the tablet's descriptors
+aux_interface = 2               # read from the tablet's descriptors
+
+[limits]                        # read from the tablet's firmware-mode pen descriptor
+max_x = 51680
+max_y = 32300
+max_pressure = 8191
+max_tilt = 60
+
+[protocol]                      # UNCONFIRMED (kernel hid-uclogic, "v2" reports)
+report_id = 0x08                # read from the tablet's descriptors
+report_length = 12              # read from the tablet's descriptors
+keys_kind = 0xe0
+strip_kind = 0xf0
+ignored_kinds = [0xf1]          # dial, which this model does not have
+pen_in_range_mask = 0x80
+pen_tip_mask = 0x01
+pen_lower_mask = 0x02
+pen_upper_mask = 0x04
+tilt_y_flipped = true
+# The kernel treats these pens as never reporting that they left, and times them out instead.
+proximity_timeout_ms = 100
+
+[strip]                         # UNCONFIRMED
+min = 1
+max = 8
+reversed = false
+rect = { x = 0.1320, y = 0.0549, w = 0.2579, h = 0.0275 }
+
+# Press keys. Positions are from libwacom's drawing of this model. The bit order is
+# UNCONFIRMED: it assumes key 1 (top) is bit 0 and key 10 (bottom) is bit 9.
+
+[[control]]
+id = "key1"
+label = "Key 1"
+kind = "key"
+source = { type = "bit", bit = 0 }
+rect = { x = 0.0597, y = 0.1374, w = 0.0447, h = 0.0458 }
+
+[[control]]
+id = "key2"
+label = "Key 2"
+kind = "key"
+source = { type = "bit", bit = 1 }
+rect = { x = 0.0597, y = 0.2060, w = 0.0447, h = 0.0458 }
+
+[[control]]
+id = "key3"
+label = "Key 3"
+kind = "key"
+source = { type = "bit", bit = 2 }
+rect = { x = 0.0597, y = 0.2747, w = 0.0447, h = 0.0458 }
+
+[[control]]
+id = "key4"
+label = "Key 4"
+kind = "key"
+source = { type = "bit", bit = 3 }
+rect = { x = 0.0597, y = 0.3434, w = 0.0447, h = 0.0458 }
+
+[[control]]
+id = "key5"
+label = "Key 5"
+kind = "key"
+source = { type = "bit", bit = 4 }
+rect = { x = 0.0597, y = 0.4121, w = 0.0447, h = 0.0458 }
+
+[[control]]
+id = "key6"
+label = "Key 6"
+kind = "key"
+source = { type = "bit", bit = 5 }
+rect = { x = 0.0597, y = 0.5495, w = 0.0447, h = 0.0458 }
+
+[[control]]
+id = "key7"
+label = "Key 7"
+kind = "key"
+source = { type = "bit", bit = 6 }
+rect = { x = 0.0597, y = 0.6181, w = 0.0447, h = 0.0458 }
+
+[[control]]
+id = "key8"
+label = "Key 8"
+kind = "key"
+source = { type = "bit", bit = 7 }
+rect = { x = 0.0597, y = 0.6868, w = 0.0447, h = 0.0458 }
+
+[[control]]
+id = "key9"
+label = "Key 9"
+kind = "key"
+source = { type = "bit", bit = 8 }
+rect = { x = 0.0597, y = 0.7555, w = 0.0447, h = 0.0458 }
+
+[[control]]
+id = "key10"
+label = "Key 10"
+kind = "key"
+source = { type = "bit", bit = 9 }
+rect = { x = 0.0597, y = 0.8242, w = 0.0447, h = 0.0458 }
+
+# Media keys. How they report in vendor mode is unknown, so they stay unmapped until captured.
+# Use { type = "bit", bit = N } if they appear in the key bitmap, or { type = "evdev", code = N }
+# if they still arrive as key events on `aux_interface`. Positions are estimated.
+
+[[control]]
+id = "media1"
+label = "Media 1"
+kind = "media"
+source = { type = "unmapped" }
+rect = { x = 0.4379, y = 0.0504, w = 0.0450, h = 0.0366 }
+
+[[control]]
+id = "media2"
+label = "Media 2"
+kind = "media"
+source = { type = "unmapped" }
+rect = { x = 0.5009, y = 0.0504, w = 0.0450, h = 0.0366 }
+
+[[control]]
+id = "media3"
+label = "Media 3"
+kind = "media"
+source = { type = "unmapped" }
+rect = { x = 0.5639, y = 0.0504, w = 0.0450, h = 0.0366 }
+
+[[control]]
+id = "media4"
+label = "Media 4"
+kind = "media"
+source = { type = "unmapped" }
+rect = { x = 0.6269, y = 0.0504, w = 0.0450, h = 0.0366 }
+
+[[control]]
+id = "media5"
+label = "Media 5"
+kind = "media"
+source = { type = "unmapped" }
+rect = { x = 0.6899, y = 0.0504, w = 0.0450, h = 0.0366 }
+
+[[control]]
+id = "media6"
+label = "Media 6"
+kind = "media"
+source = { type = "unmapped" }
+rect = { x = 0.7528, y = 0.0504, w = 0.0450, h = 0.0366 }
+
+[[control]]
+id = "media7"
+label = "Media 7"
+kind = "media"
+source = { type = "unmapped" }
+rect = { x = 0.8158, y = 0.0504, w = 0.0450, h = 0.0366 }
+
+[[control]]
+id = "media8"
+label = "Media 8"
+kind = "media"
+source = { type = "unmapped" }
+rect = { x = 0.8788, y = 0.0504, w = 0.0450, h = 0.0366 }
