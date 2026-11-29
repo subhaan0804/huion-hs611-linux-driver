@@ -1,0 +1,19 @@
+[package]
+name = "inkdeck-probe"
+description = "Discovers how the tablet reports its controls and records fixtures."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+inkdeck-core.workspace = true
+inkdeck-hw.workspace = true
+rustix.workspace = true
+signal-hook.workspace = true
+
+[lints]
+workspace = true

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/inkdeck-core"]
+members = ["crates/inkdeck-core", "crates/inkdeck-hw", "crates/inkdeck-probe"]
 
 [workspace.package]
 version = "0.1.0"
@@ -11,6 +11,7 @@ publish = false
 
 [workspace.dependencies]
 inkdeck-core = { path = "crates/inkdeck-core" }
+inkdeck-hw = { path = "crates/inkdeck-hw" }
 inkdeck-ipc = { path = "crates/inkdeck-ipc" }
 
 anyhow = "1.0.105"
