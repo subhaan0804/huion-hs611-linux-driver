@@ -1,0 +1,31 @@
+[package]
+name = "inkdeck-gui"
+description = "The Inkdeck settings app."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "inkdeck_gui"
+
+[[bin]]
+name = "inkdeck"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+eframe.workspace = true
+inkdeck-core.workspace = true
+inkdeck-ipc.workspace = true
+
+[dev-dependencies]
+egui_kittest.workspace = true
+inkdeck-daemon.workspace = true
+inkdeck-hw.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true
