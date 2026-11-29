@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/inkdeck-core", "crates/inkdeck-hw", "crates/inkdeck-probe"]
+members = ["crates/inkdeck-core", "crates/inkdeck-daemon", "crates/inkdeck-hw", "crates/inkdeck-ipc", "crates/inkdeck-probe"]
 
 [workspace.package]
 version = "0.1.0"
@@ -21,7 +21,7 @@ eframe = { version = "0.37.0", default-features = false, features = ["default_fo
 evdev = "0.13.2"
 nusb = "0.2.9"
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
-rustix = { version = "1.1.6", features = ["event", "fs", "process", "thread", "time"] }
+rustix = { version = "1.1.6", features = ["event", "fs", "process", "stdio", "thread", "time"] }
 serde = { version = "1.0.229", features = ["derive", "rc"] }
 serde_json = "1.0.154"
 serde_path_to_error = "0.1"
@@ -32,7 +32,11 @@ toml = { version = "1.2.3", features = ["preserve_order"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 udev = "0.9.3"
-zbus = { version = "6.5.0", default-features = false, features = ["async-io", "blocking-api"] }
+wayland-client = "0.31.15"
+wayland-protocols = { version = "0.32.13", features = ["client", "unstable"] }
+ksni = { version = "0.3.8", default-features = false, features = ["async-io", "blocking"] }
+# Version 5 because ksni needs it too, and because version 6 has no blocking API.
+zbus = "5.19.0"
 
 [workspace.lints.rust]
 unsafe_code = "deny"
