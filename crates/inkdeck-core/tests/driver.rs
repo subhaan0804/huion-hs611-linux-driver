@@ -535,6 +535,21 @@ fn a_pen_that_stops_reporting_leaves_and_releases_its_buttons() {
 }
 
 #[test]
+fn pen_buttons_do_nothing_outside_an_ignored_area() {
+    let mut rig = Rig::new(|p| {
+        p.area.set_rect(Rect::new(0.0, 0.0, 0.5, 0.5));
+        p.area.outside = OutsideArea::Ignore;
+    });
+    assert_eq!(rig.pen(LOWER, 0.8, 0.8, 0), []);
+    // Coming back inside with the button still held presses it.
+    let pressed = Output::PenButton {
+        button: PenButton::Primary,
+        down: true,
+    };
+    assert!(rig.pen(LOWER, 0.2, 0.2, 0).contains(&pressed));
+}
+
+#[test]
 fn leaving_the_area_ends_the_stroke_when_set_to_ignore() {
     let mut rig = Rig::new(|p| {
         p.area.set_rect(Rect::new(0.0, 0.0, 0.5, 0.5));

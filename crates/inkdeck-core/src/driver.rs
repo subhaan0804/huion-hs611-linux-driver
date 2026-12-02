@@ -133,6 +133,12 @@ impl Driver {
         if !sample.in_range {
             return self.pen_left(now, out);
         }
+        // Outside an ignored area the pen counts as gone, buttons and tip included.
+        let modes = self.engine.modes();
+        let absolute = modes.pan_speed().is_none() && modes.relative() == self.profile.relative;
+        if absolute && self.profile.ignores(sample) {
+            return self.pen_left(now, out);
+        }
         self.pen_seen = Some(now);
         let entering = !self.pipeline.in_range();
         let buttons_start = out.len();

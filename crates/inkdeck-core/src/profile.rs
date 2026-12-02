@@ -94,6 +94,16 @@ impl CompiledProfile {
         (f64::from(sample.pressure) / f64::from(self.limits.max_pressure)).min(1.0)
     }
 
+    /// Whether the pen is outside the area and the profile says to ignore it there. Only
+    /// meaningful while the pen maps to the screen, since relative movement has no area.
+    pub(crate) fn ignores(&self, sample: &PenSample) -> bool {
+        let local = self
+            .area
+            .to_local(self.rotation.point(self.normalise(sample)));
+        let inside = (0.0..=1.0).contains(&local.x) && (0.0..=1.0).contains(&local.y);
+        !inside && self.outside == OutsideArea::Ignore
+    }
+
     /// Whether the tip is pressed hard enough to count as touching.
     pub(crate) fn touches(&self, sample: &PenSample) -> bool {
         sample.in_range && sample.tip && self.pressure.touches(self.raw_pressure(sample))
