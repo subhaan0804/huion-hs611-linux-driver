@@ -76,6 +76,7 @@ impl Driver {
     /// Changes the profile. Everything the old profile was holding is released first.
     pub fn set_profile(&mut self, profile: Arc<CompiledProfile>, out: &mut Vec<Output>) {
         self.release_all(out);
+        self.engine.fit_strip_mode(&profile);
         self.profile = profile;
     }
 

@@ -427,6 +427,26 @@ fn strip_modes_cycle_and_announce_themselves() {
     assert_eq!(rig.keys(1 << 9), [notice("One")]);
 }
 
+#[test]
+fn a_profile_with_fewer_strip_modes_starts_at_its_first() {
+    let mut rig = Rig::new(|p| {
+        p.set_binding("key10", Action::CycleStripMode);
+        p.strip.modes = vec![
+            strip_mode("One", "a", "b", 1.0),
+            strip_mode("Two", "c", "d", 1.0),
+        ];
+    });
+    rig.keys(1 << 9);
+    rig.keys(0);
+    let mut next = Profile::new("Next");
+    next.strip.modes = vec![strip_mode("Only", "e", "f", 1.0)];
+    rig.driver
+        .set_profile(compile(&next, Rect::UNIT), &mut Vec::new());
+    assert_eq!(rig.driver.strip_mode(), 0);
+    rig.strip(1);
+    assert_eq!(rig.strip(2), tapped("e"));
+}
+
 // --- Pen --------------------------------------------------------------------------------------
 
 #[test]

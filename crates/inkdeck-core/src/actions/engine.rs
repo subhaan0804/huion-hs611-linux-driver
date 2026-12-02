@@ -232,6 +232,13 @@ impl Engine {
         self.strip.mode
     }
 
+    /// Goes back to the first strip mode if `profile` does not have the current one.
+    pub fn fit_strip_mode(&mut self, profile: &CompiledProfile) {
+        if self.strip.mode >= profile.strip_modes.len() {
+            self.strip.mode = 0;
+        }
+    }
+
     /// Reports the state of a control. Returns whether it changed.
     pub fn set_control(
         &mut self,
