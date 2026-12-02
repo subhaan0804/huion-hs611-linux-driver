@@ -94,10 +94,12 @@ fn pressure(ui: &mut Ui, pen: &mut PenConfig, live: &Live) {
             .text("to start drawing"),
     );
     // Each slider moves the other one along, so that the range never becomes invalid.
-    if ui
-        .add(percent(&mut pen.pressure_min).text("lightest output"))
-        .changed()
-    {
+    let lightest = ui.add(percent(&mut pen.pressure_min).text("lightest output"));
+    let lightest = lightest.on_hover_text(
+        "The pressure that apps get for the lightest touch. Raise it if an app does not draw \
+         until you press a little harder.",
+    );
+    if lightest.changed() {
         pen.pressure_min = pen.pressure_min.min(0.95);
         pen.pressure_max = pen.pressure_max.max(pen.pressure_min + 0.05);
     }
