@@ -22,6 +22,7 @@ use rustix::io::Errno;
 use tracing::{info, warn};
 
 use crate::link::{Goal, Message, Sender, Shared};
+use crate::penwatch::PenWatch;
 use crate::stats::Stats;
 use crate::telemetry::Telemetry;
 use crate::uinput::{LogSink, Sink, UinputSink};
@@ -81,6 +82,8 @@ impl DeviceThread {
         let (device, shared) = (Arc::clone(&self.device), Arc::clone(&self.shared));
         Ok(Pump {
             driver: Driver::new(Arc::clone(&device), shared.profile.load_full()),
+            watch: PenWatch::new(&device, limits),
+            notes: Vec::new(),
             telemetry: Telemetry::new(device, Arc::clone(&shared), self.sender.clone()),
             sender: self.sender.clone(),
             out: Vec::with_capacity(OUTPUT_CAPACITY),
@@ -367,6 +370,9 @@ impl DeviceThread {
 /// Moves reports from the core driver to the virtual devices.
 struct Pump {
     driver: Driver,
+    /// Notices strokes that break while writing.
+    watch: PenWatch,
+    notes: Vec<String>,
     telemetry: Telemetry,
     sink: Box<dyn Sink>,
     shared: Arc<Shared>,
@@ -403,6 +409,8 @@ impl Pump {
             stats.writing.record(written - handled);
             self.log_stats(written);
         }
+        self.watch.report(now, &report, &mut self.notes);
+        self.log_notes();
         self.telemetry
             .report(data, &report, &self.out, self.driver.profile(), now);
         self.forward_requests();
@@ -444,7 +452,16 @@ impl Pump {
     fn tick(&mut self) -> io::Result<()> {
         let now = self.now();
         self.driver.tick(now, &mut self.out);
-        self.flush()
+        self.flush()?;
+        self.watch.tick(now, &mut self.notes);
+        self.log_notes();
+        Ok(())
+    }
+
+    fn log_notes(&mut self) {
+        for note in self.notes.drain(..) {
+            info!(target: "pen", "{note}");
+        }
     }
 
     fn update_profile(&mut self) -> io::Result<()> {
