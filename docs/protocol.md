@@ -1,80 +1,69 @@
 # Protocol notes
 
-Status: **nothing here has been checked against a real tablet.** The values come from the Linux kernel's
-`hid-uclogic` driver, OpenTabletDriver's HS611 configuration and the libwacom description of the HS611.
-`docs/capture-session.md` says how to check them.
+Everything below marked **confirmed** was checked against recordings of a real HS611 made on 2026-12-02
+(firmware `HUION_T19c_260128`). The recordings are in `fixtures/`, and `crates/inkdeck-hw/tests/fixtures.rs`
+fails if the description or the code drifts from them. The rest comes from other drivers' source code.
 
-## What is established on this machine
+## Modes
 
-Read from sysfs and `lsusb` on 2026-11-15.
+* **Normal mode** (after plugging in): three HID interfaces, all bound to `hid-generic`. Interface 1 is the pen.
+  Interface 2 is a keyboard (report ID `3`) and a consumer control (report ID `1`). The side keys type fixed
+  shortcuts. The touch strip sends nothing. *Confirmed.*
+* **Vendor mode** (after reading USB string descriptor 200): the pen, the ten side keys and the strip all report on
+  interface 0 as 12-byte reports with ID `8`. Interface 1 is silent and the side keys no longer appear on interface 2.
+  *Confirmed.*
+* The **eight media keys** are unchanged in vendor mode: they still arrive on interface 2. They are not
+  programmable on the tablet, so the daemon grabs interface 2 and turns them into controls. *Confirmed.*
 
-* USB ID `256c:006f`. `bcdDevice` 1.12. No serial number.
-* Three HID interfaces, all bound to `hid-generic`. `hid-uclogic` does not match this ID.
-  * 0: vendor page `0xFF00`, report ID `0x08`, 12 bytes.
-  * 1: digitizer, report ID `0x0A`, X max 51680, Y max 32300, pressure max 8191, tilt -127..127.
-  * 2: keyboard (report ID `0x03`) and consumer control (report ID `0x01`).
-* In this normal mode the side keys type fixed shortcuts. This is why the desktop cannot offer more.
+## Reports on interface 0 (confirmed)
 
-## Captured on 2026-12-02
+Byte 0 is the report ID `8`. Byte 1 is the type.
 
-Firmware ID: `HUION_T19c_260128`, which matches the assumed `HUION_T19c_` prefix.
-
-In the tablet's normal mode, each side key sends a keyboard report on interface 2 (report ID `3`, byte 1
-modifiers, byte 2 the key). From an interrupted capture, keys pressed top to bottom, so the order is
-assumed from the order of pressing:
-
-| Key | Report | Meaning |
+| Type (byte 1) | Meaning | Fields |
 |---|---|---|
-| 1 | `03 00 05` | B |
-| 2 | `03 00 30` | ] |
-| 3 | `03 00 2f` | [ |
-| 4 | `03 01 57` | Ctrl + Keypad + |
-| 5 | `03 01 56` | Ctrl + Keypad - |
-| 6 | `03 00 2c` | Space |
-| 7 | `03 00 3f` | F6 |
-| 8 | `03 07 11` | Ctrl + Shift + Alt + N |
-| 9 | `03 05 1d` | Ctrl + Alt + Z |
-| 10 | not captured | |
+| `0xE0` | Side keys | bytes 4 to 6: one bit per key. Key 1 (top) is bit 0, key 10 (bottom) is bit 9. |
+| `0xF0` | Touch strip | byte 5: position 1 (left) to 8 (right), `0` when the finger lifts. |
+| otherwise | Pen | see below |
 
-Modifier byte: `01` Ctrl, `02` Shift, `04` Alt. These look like Photoshop's defaults for brush, brush size, zoom, pan, and so on.
-That recording was lost when Ctrl + Alt + Z suspended the terminal job, and the tool was changed so that it now holds the keys
-while recording in normal mode.
+Pen, byte 1 as flags: `0x80` in range, `0x01` tip, `0x02` lower button, `0x04` upper button. Seen: `0x00` (left range),
+`0x80`, `0x81`, `0x82`, `0x83`, `0x84`, `0x85`. X is bytes 2 and 3 (and 8 as the high byte), Y is bytes 4 and 5
+(and 9), pressure is bytes 6 and 7, tilt X and Y are bytes 10 and 11 as signed values. Byte 8 and 9 were always `0`.
 
-## Assumed, not yet checked
+The pen reports about 250 times a second, and sends a report when it leaves range, so the daemon's 100 ms
+timeout is only a backstop. Pressure reached 7683 of 8191, tilt reached about ±60.
 
-| What | Assumed value | Source | Where it is used |
-|---|---|---|---|
-| Reading string descriptor 200 switches to vendor mode | yes | kernel, huion-switcher | `usb.rs` |
-| Firmware ID, string 201 | starts with `HUION_T19c_` | OpenTabletDriver | `usb.rs`, refuses other firmware |
-| Parameter block layout | X max at byte 2, Y at 5 (24-bit), pressure at 8, resolution at 10 | kernel | `protocol::decode_params` |
-| Report type is byte 1 | `0xE0` keys, `0xF0` strip, other pen | kernel | `devices/hs611.toml` |
-| Pen fields | X: bytes 2-3 and 8; Y: bytes 4-5 and 9; pressure 6-7; tilt 10-11 | OpenTabletDriver | `protocol::parse_report` |
-| Pen flags (byte 1) | `0x80` in range, `0x01` tip, `0x02` lower, `0x04` upper | OpenTabletDriver | `devices/hs611.toml` |
-| Tilt Y is flipped | yes | kernel | `devices/hs611.toml` |
-| Press key bitmap | bytes 4-6, key 1 at the top is bit 0 | kernel reads 20 bits | `devices/hs611.toml` |
-| Strip | byte 5, 1 to 8, 0 when lifted | kernel | `devices/hs611.toml` |
-| The pen never reports leaving | a 100 ms timeout stands in | kernel `inrange = NONE` | `Driver::tick` |
-| Media keys | **unknown** | none | all `media*` are `unmapped` |
-| Physical positions of the media keys | estimated | none | drawing only |
+## Normal-mode shortcuts (confirmed)
 
-Positions of the ten side keys and the strip come from libwacom's drawing of this model.
-The tablet's own description says the side keys are lettered A to J from top to bottom.
+Interface 2, report ID `3`, byte 1 the modifiers (`01` Ctrl, `02` Shift, `04` Alt, `08` Meta), byte 2 the key.
+These look like Photoshop's defaults.
 
-## If the capture disagrees
+| Key | Shortcut | | Key | Shortcut |
+|---|---|---|---|---|
+| 1 | B | | 6 | Space |
+| 2 | ] | | 7 | F6 |
+| 3 | [ | | 8 | Ctrl + Shift + Alt + N |
+| 4 | Ctrl + Keypad + | | 9 | Ctrl + Alt + Z |
+| 5 | Ctrl + Keypad - | | 10 | Ctrl + S |
 
-The capture wins. Change the value in `devices/hs611.toml`. Anything that changes the layout of
-a report needs a change to `protocol::parse_report` as well, and a new test with a real report.
+Key 10 is Ctrl + S by elimination and from the second recording. The starter profile gives each key this function.
 
-## Open questions
+## Media keys, left to right (confirmed)
 
-1. How do the media keys report in vendor mode?
-   * In the key bitmap: set `source = { type = "bit", bit = N }` for each one.
-   * As key events on interface 2: set `source = { type = "evdev", code = N }`. The driver then
-     opens that interface exclusively, so the desktop does not also act on them. That code path has not
-     run on a real device.
-2. Does a USB reset bring back the normal mode, or does the tablet have to be replugged?
-3. What does each key do in the tablet's normal mode? The starter profile uses common drawing shortcuts until this is known.
-4. Does libinput accept the virtual pen when it carries the tablet's own USB IDs?
-   If it does not, change `BusType` and the IDs in `uinput.rs::create_pen`.
-5. Does KWin's `mapToWorkspace` make the pen cover the whole desktop? If not, the fallback is
-   `outputName` and `outputArea`, set when the mapping changes (`desktop/kwin.rs`).
+Consumer-control reports (ID `1`): mute `0xE2`, volume down `0xEA`, volume up `0xE9`, previous `0xB6`,
+play/pause `0xCD`, next `0xB5`. The last two send keyboard reports (ID `3`): Meta + Tab (`08 2B`) and
+Meta + D (`08 07`). The device file maps them by the Linux key code that the kernel makes of these:
+`KEY_MUTE`, `KEY_VOLUMEDOWN`, `KEY_VOLUMEUP`, `KEY_PREVIOUSSONG`, `KEY_PLAYPAUSE`, `KEY_NEXTSONG`, and `KEY_TAB` and
+`KEY_D` for the last two (the Meta key is ignored, because the control already stands for the pair).
+The mapping of usages to key codes is the kernel's standard one but has not been read from a live device.
+
+## Still open
+
+1. **The parameter block** (string descriptor 200). The tool prints it when it switches, but it was not saved.
+   Pen X never went above about 41000 in the recordings, although the description says 51680. Either the recording never
+   reached the right edge, or the limit is lower. `inkdeck-probe switch` prints it, and settles this.
+2. **Whether a USB reset brings back normal mode** without replugging. The guide ends with one.
+3. **Tilt Y direction.** The kernel flips it; the description does the same. It can only be checked by drawing.
+4. **Whether libinput accepts the virtual pen** with the tablet's own USB IDs. If not, change `uinput.rs::create_pen`.
+5. **Whether KWin's `mapToWorkspace`** makes the pen cover the whole desktop. If not, set `outputName` and
+   `outputArea` when the mapping changes (`desktop/kwin.rs`).
+6. **Positions of the media keys** in the drawing are estimated, and the labels printed on them are unknown.

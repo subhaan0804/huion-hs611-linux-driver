@@ -3,8 +3,8 @@
 A Linux driver and settings app for the Huion HS611 graphics tablet. Every side key, the touch strip
 and both pen buttons can be given any action, with profiles that follow the focused app.
 
-**Status: written and tested against recorded and made-up reports, but never run on the real tablet.**
-Nothing is installed or switched on by building it. See `docs/capture-session.md` for the first steps.
+**Status: the report formats were confirmed against recordings of a real HS611 (`fixtures/`), and the
+driver is tested by replaying them. The driver has not yet run live, so uinput, KWin and the tray are untested.**
 
 ## What is here
 

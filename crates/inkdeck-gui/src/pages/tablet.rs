@@ -230,6 +230,9 @@ impl TabletPage {
             None => control.label.clone(),
         };
         card(ui, &title, |ui| {
+            if let Some(factory) = &control.factory {
+                ui.weak(format!("Without Inkdeck: {factory}"));
+            }
             if control.source == ControlSource::Unmapped {
                 unmapped_note(ui);
             }

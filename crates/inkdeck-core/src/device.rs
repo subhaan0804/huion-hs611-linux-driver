@@ -86,6 +86,9 @@ pub struct ControlSpec {
     pub id: String,
     pub label: String,
     pub kind: ControlKind,
+    /// What the control does in the tablet's own normal mode, if it does anything.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub factory: Option<String>,
     pub source: ControlSource,
     /// Position in the drawing. Pen controls have none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -139,6 +142,7 @@ impl DeviceDescription {
                 id: id.to_owned(),
                 label: label.to_owned(),
                 kind: ControlKind::Pen,
+                factory: None,
                 source: ControlSource::Pen,
                 rect: None,
             });

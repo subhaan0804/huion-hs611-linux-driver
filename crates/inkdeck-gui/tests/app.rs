@@ -6,6 +6,7 @@
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use eframe::egui::{Theme, vec2};
@@ -28,6 +29,9 @@ struct Rig {
 
 fn snapshot(theme: config::Theme) -> Snapshot {
     let mut profile = Profile::starter();
+    // The tests below rely on these two.
+    profile.set_binding("key1", Action::key("ctrl+z").unwrap());
+    profile.set_binding("key3", Action::key("b").unwrap());
     profile.layers.insert("Brushes".into(), BTreeMap::new());
     profile.set_binding(
         "key2",
@@ -85,6 +89,10 @@ fn snapshot(theme: config::Theme) -> Snapshot {
 impl Rig {
     /// Starts the app without a connection.
     fn disconnected() -> Self {
+        Self::disconnected_with(DeviceDescription::hs611())
+    }
+
+    fn disconnected_with(device: Arc<DeviceDescription>) -> Self {
         let (task_sender, tasks) = mpsc::channel();
         let (updates, update_receiver) = mpsc::channel();
         let mut backend = Some(Backend {
@@ -97,7 +105,7 @@ impl Rig {
             .build_ui_state(
                 move |ui, app: &mut Option<App>| {
                     if let Some(backend) = backend.take() {
-                        *app = Some(App::new(ui.ctx(), backend, DeviceDescription::hs611()));
+                        *app = Some(App::new(ui.ctx(), backend, Arc::clone(&device)));
                     }
                     let app = app.as_mut().unwrap();
                     app.receive(ui.ctx());
@@ -113,7 +121,11 @@ impl Rig {
     }
 
     fn new(theme: config::Theme) -> Self {
-        let mut rig = Self::disconnected();
+        Self::with_device(theme, DeviceDescription::hs611())
+    }
+
+    fn with_device(theme: config::Theme, device: Arc<DeviceDescription>) -> Self {
+        let mut rig = Self::disconnected_with(device);
         rig.update(Update::Snapshot(Box::new(snapshot(theme))));
         rig
     }
@@ -200,10 +212,20 @@ fn a_key_can_be_chosen_changed_and_saved() {
 }
 
 #[test]
-fn a_media_key_says_that_it_does_not_work_yet() {
+fn a_control_shows_what_it_did_before_inkdeck() {
     let mut rig = Rig::new(config::Theme::Dark);
     rig.click_containing("Media 1:");
     assert_eq!(rig.app().tablet.selected, "media1");
+    rig.harness.get_by_label("Without Inkdeck: Mute");
+}
+
+#[test]
+fn a_control_that_is_not_understood_yet_says_so() {
+    let mut device = DeviceDescription::clone(&DeviceDescription::hs611());
+    let media = device.control("media1").unwrap();
+    device.controls[media.0].source = inkdeck_core::device::ControlSource::Unmapped;
+    let mut rig = Rig::with_device(config::Theme::Dark, Arc::new(device));
+    rig.click_containing("Media 1:");
     rig.harness
         .get_by_label_contains("does not know yet how this key reports");
 }

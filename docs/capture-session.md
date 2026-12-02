@@ -3,6 +3,9 @@
 About ten minutes with the tablet. It answers the questions that no document answers, and
 it turns `devices/hs611.toml` from provisional to checked.
 
+The session was run on 2026-12-02, and its results are in `docs/protocol.md`. Only the parameter block and
+the reset behaviour are still open: run `cargo run -p inkdeck-probe -- switch` and note what it prints.
+
 ## Before you start
 
 1. Install the permission rule, once: `sudo dist/install-udev.sh`. Then unplug the tablet and plug it in again.
@@ -18,7 +21,7 @@ cargo run -p inkdeck-probe -- guide
 ```
 
 It asks you to press Enter before each recording and says what to do. Part 1 records the
-tablet in its normal mode, where the keys really type, so click into an empty text editor first.
+tablet in its normal mode. The tool holds the tablet's keys while it records, so they type nothing.
 Part 2 switches the tablet to vendor mode. The pen does not move the cursor until the
 session ends, because the tool restores the normal mode when it finishes, fails or is
 stopped with Ctrl+C. If it ever does not, unplug the tablet and plug it in again.

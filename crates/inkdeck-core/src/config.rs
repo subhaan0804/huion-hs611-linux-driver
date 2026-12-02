@@ -249,31 +249,50 @@ impl Profile {
         }
     }
 
-    /// The profile created on first run.
-    ///
-    /// The plan calls for copying the firmware's own shortcuts, which have not been captured
-    /// yet. Until then these are common drawing shortcuts.
+    /// The profile created on first run. Every key does what it did in the tablet's normal mode
+    /// (captured on 2026-12-02), so nothing changes until the user customises it. Key 10 also
+    /// switches the touch strip's function when held, because the strip has no factory function.
     pub fn starter() -> Self {
-        use crate::actions::Direction;
+        use crate::actions::{Direction, Gesture, MediaKey};
 
         let mut profile = Self::new("Default");
         let shortcuts = [
-            ("key1", "ctrl+z"),
-            ("key2", "ctrl+shift+z"),
-            ("key3", "b"),
-            ("key4", "e"),
-            ("key5", "space"),
-            ("key6", "ctrl"),
-            ("key7", "shift"),
-            ("key8", "alt"),
-            ("key9", "ctrl+s"),
+            ("key1", "b"),
+            ("key2", "bracketright"),
+            ("key3", "bracketleft"),
+            ("key4", "ctrl+kpplus"),
+            ("key5", "ctrl+kpminus"),
+            ("key6", "space"),
+            ("key7", "f6"),
+            ("key8", "ctrl+shift+alt+n"),
+            ("key9", "ctrl+alt+z"),
+            ("media7", "meta+tab"),
+            ("media8", "meta+d"),
         ];
         for (id, combo) in shortcuts {
             profile
                 .keys
                 .insert(id.into(), Action::key(combo).unwrap_or_default());
         }
-        profile.keys.insert("key10".into(), Action::CycleStripMode);
+        let media = [
+            ("media1", MediaKey::Mute),
+            ("media2", MediaKey::VolumeDown),
+            ("media3", MediaKey::VolumeUp),
+            ("media4", MediaKey::Previous),
+            ("media5", MediaKey::PlayPause),
+            ("media6", MediaKey::Next),
+        ];
+        for (id, key) in media {
+            profile.keys.insert(id.into(), Action::Media { key });
+        }
+        profile.keys.insert(
+            "key10".into(),
+            Action::Gesture(Box::new(Gesture {
+                tap: Action::key("ctrl+s").unwrap_or_default(),
+                hold: Action::CycleStripMode,
+                ..Gesture::default()
+            })),
+        );
 
         let scroll = |direction| Action::Scroll {
             direction,

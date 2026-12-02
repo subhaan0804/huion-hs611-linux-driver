@@ -149,7 +149,7 @@ fn bind_key1(daemon: &Daemon, combo: &str) -> Box<Profile> {
 // Codes of the keys that the tests bind to key 1.
 const Q_DOWN: &str = "Key { code: 16, down: true }";
 const W_DOWN: &str = "Key { code: 17, down: true }";
-const Z_DOWN: &str = "Key { code: 44, down: true }";
+const Z_DOWN: &str = "Key { code: 48, down: true }"; // `b`, key 1 of the starter profile
 
 #[test]
 fn reports_become_output_and_events() {
@@ -261,14 +261,18 @@ fn edits_made_by_hand_apply_and_mistakes_are_reported() {
     let daemon = Daemon::start(&key_taps());
     let mut events = daemon.client().subscribe(false).unwrap();
     let good = fs::read_to_string(daemon.profile_path()).unwrap();
-    assert!(good.contains("\"ctrl+z\""));
+    assert!(good.contains("\"b\""));
 
-    fs::write(daemon.profile_path(), good.replace("\"ctrl+z\"", "\"w\"")).unwrap();
+    fs::write(
+        daemon.profile_path(),
+        good.replace("combo = \"b\"", "combo = \"w\""),
+    )
+    .unwrap();
     daemon.wait_for_log(W_DOWN);
 
     fs::write(
         daemon.profile_path(),
-        good.replace("\"ctrl+z\"", "\"nonsense\""),
+        good.replace("combo = \"b\"", "combo = \"nonsense\""),
     )
     .unwrap();
     let warning = events.find_map(|event| match event {
@@ -387,7 +391,7 @@ fn stopping_releases_held_keys_and_removes_the_socket() {
     let mut daemon = Daemon::start(&[(500, keys(1)), (60_000, keys(0))]);
     daemon.wait_for_log(Z_DOWN);
     daemon.signal("-TERM");
-    daemon.wait_for_log("Key { code: 44, down: false }");
+    daemon.wait_for_log("Key { code: 48, down: false }");
     assert!(daemon.child.wait().unwrap().success());
     assert!(!daemon.socket().exists());
 }
