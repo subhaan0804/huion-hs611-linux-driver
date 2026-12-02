@@ -95,8 +95,10 @@ pub fn decode_params(raw: &[u8]) -> Result<Params, ParamsError> {
     // Some tablets answer every unknown string index with their model name. The kernel rejects
     // those with the same test: UTF-16LE text made only of ASCII characters.
     if raw[2..]
-        .chunks_exact(2)
-        .all(|c| (0x20..0x7f).contains(&c[0]) && c[1] == 0)
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .all(|[low, high]| (0x20..0x7f).contains(low) && *high == 0)
     {
         return Err(ParamsError::CatchAllString);
     }

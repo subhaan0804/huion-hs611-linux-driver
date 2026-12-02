@@ -129,8 +129,10 @@ fn decode_string(raw: &[u8]) -> Option<String> {
     let end = usize::from(*raw.first()?).min(raw.len());
     let units: Vec<u16> = raw
         .get(2..end)?
-        .chunks_exact(2)
-        .map(|c| u16::from_le_bytes([c[0], c[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|pair| u16::from_le_bytes(*pair))
         .collect();
     String::from_utf16(&units).ok()
 }
