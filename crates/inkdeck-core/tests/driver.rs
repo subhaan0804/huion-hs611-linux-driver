@@ -379,6 +379,31 @@ fn a_toggled_layer_stays_until_toggled_again() {
 
 // --- Touch strip ------------------------------------------------------------------------------
 
+#[test]
+fn a_late_tap_still_has_a_gap_between_press_and_release() {
+    // The thread wakes up well after the double-tap window closed.
+    let press = Action::PenButton {
+        button: PenButton::Primary,
+    };
+    let action = gesture(|g| {
+        g.tap = press;
+        g.double_tap = combo("b");
+    });
+    let mut rig = Rig::new(|p| p.set_binding("key1", action));
+    let button = |down| Output::PenButton {
+        button: PenButton::Primary,
+        down,
+    };
+    rig.keys(1);
+    rig.keys(0);
+    rig.now += Duration::from_millis(400);
+    let mut out = Vec::new();
+    rig.driver.tick(rig.now, &mut out);
+    assert_eq!(out, [button(true)]);
+    assert_eq!(rig.wait(29), []);
+    assert_eq!(rig.wait(1), [button(false)]);
+}
+
 fn strip_mode(name: &str, up: &str, down: &str, steps_per_unit: f64) -> StripMode {
     StripMode {
         name: name.into(),

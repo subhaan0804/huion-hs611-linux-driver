@@ -348,15 +348,19 @@ impl Engine {
             let due = self.controls[i]
                 .phase
                 .deadline()
-                .filter(|deadline| *deadline <= now);
-            let Some(deadline) = due else { continue };
+                .is_some_and(|deadline| deadline <= now);
+            if !due {
+                continue;
+            }
+            // Actions start now rather than at the deadline, which may have passed a while
+            // ago: a click's press and release still need their gap.
             let next = match std::mem::take(&mut self.controls[i].phase) {
                 Phase::Down { gesture, .. } => {
-                    self.begin(profile, &gesture.hold, deadline, out);
+                    self.begin(profile, &gesture.hold, now, out);
                     Phase::Active(gesture.hold)
                 }
                 Phase::Tapped { gesture, .. } => {
-                    self.trigger(profile, &gesture.tap, deadline, out);
+                    self.trigger(profile, &gesture.tap, now, out);
                     Phase::Idle
                 }
                 other => other,
