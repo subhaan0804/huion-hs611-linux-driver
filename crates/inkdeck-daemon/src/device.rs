@@ -181,6 +181,9 @@ impl DeviceThread {
         let result = self.read_reports(&mut pump, session, &hidraw, &mut aux);
         let released = pump.disconnect();
         drop(pump);
+        // The reset makes the kernel rebind the tablet, so nothing of ours may hold it open.
+        drop(hidraw);
+        drop(aux);
         if let Err(error) = mode.restore() {
             // Expected after an unplug.
             info!("{error:#}");
