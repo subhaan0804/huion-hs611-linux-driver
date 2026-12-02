@@ -115,7 +115,17 @@ fn run(sender: &Sender, queue: &mpsc::Receiver<Command>) {
     while let Ok(command) = queue.recv() {
         match command {
             Command::Notify(text) => notifier.show(&connection, &text),
-            Command::ConfigurePen(name) => kwin::configure_pen(&connection, &name),
+            // KWin can take a couple of seconds to see the pen, and notifications and the tray
+            // should not wait for it.
+            Command::ConfigurePen(name) => {
+                let connection = connection.clone();
+                let spawned = thread::Builder::new()
+                    .name("kwin-pen".into())
+                    .spawn(move || kwin::configure_pen(&connection, &name));
+                if let Err(error) = spawned {
+                    info!("cannot set up the pen in KWin: {error}");
+                }
+            }
             Command::Tray(state) => tray.update(state),
             Command::Stop => break,
         }
