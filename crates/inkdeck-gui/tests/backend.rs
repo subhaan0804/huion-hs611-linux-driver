@@ -53,6 +53,7 @@ impl Driver {
             shared: Arc::clone(&shared),
             sender: sender.clone(),
             dry_run: true,
+            stats: false,
         };
         let thread = thread::spawn(move || {
             let shared_by_control = Arc::clone(&shared);

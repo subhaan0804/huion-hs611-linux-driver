@@ -22,6 +22,7 @@ use rustix::io::Errno;
 use tracing::{info, warn};
 
 use crate::link::{Goal, Message, Sender, Shared};
+use crate::stats::Stats;
 use crate::telemetry::Telemetry;
 use crate::uinput::{LogSink, Sink, UinputSink};
 
@@ -49,6 +50,8 @@ pub struct DeviceThread {
     pub sender: Sender,
     /// Log the output instead of creating virtual devices.
     pub dry_run: bool,
+    /// Measure how long reports take, and log it.
+    pub stats: bool,
 }
 
 impl DeviceThread {
@@ -82,6 +85,8 @@ impl DeviceThread {
             sender: self.sender.clone(),
             out: Vec::with_capacity(OUTPUT_CAPACITY),
             start: Instant::now(),
+            stats: self.stats.then(Stats::default),
+            last_stats_log: Instant::now(),
             shared,
             sink,
         })
@@ -335,6 +340,7 @@ impl DeviceThread {
             pump.update_profile()?;
             let now = pump.now();
             if let Some(record) = pending.next_if(|record| start + record.at <= now) {
+                pump.record_lateness(now - (start + record.at));
                 pump.report(&record.data)?;
             }
             pump.tick()?;
@@ -352,6 +358,8 @@ struct Pump {
     /// Reused for every report, so that drawing does not allocate.
     out: Vec<Output>,
     start: Instant,
+    stats: Option<Stats>,
+    last_stats_log: Instant,
 }
 
 impl Pump {
@@ -367,14 +375,39 @@ impl Pump {
     }
 
     fn report(&mut self, data: &[u8]) -> io::Result<()> {
+        let began = self.stats.is_some().then(Instant::now);
         let now = self.now();
         let report = self.driver.handle_raw(data, now, &mut self.out);
+        let handled = self.stats.is_some().then(Instant::now);
         // The virtual devices come first, because clients can wait but the pen cannot.
         self.sink.emit(&self.out)?;
+        if let (Some(began), Some(handled), Some(stats)) = (began, handled, &mut self.stats) {
+            let written = Instant::now();
+            stats.processing.record(written - began);
+            stats.writing.record(written - handled);
+            self.log_stats(written);
+        }
         self.telemetry
             .report(data, &report, &self.out, self.driver.profile(), now);
         self.forward_requests();
         Ok(())
+    }
+
+    /// Logs what has been measured, at most every ten seconds.
+    fn log_stats(&mut self, now: Instant) {
+        const EVERY: Duration = Duration::from_secs(10);
+        if let Some(stats) = &self.stats
+            && now.duration_since(self.last_stats_log) >= EVERY
+        {
+            self.last_stats_log = now;
+            info!("latency\n  {}", stats.summary());
+        }
+    }
+
+    fn record_lateness(&mut self, lateness: Duration) {
+        if let Some(stats) = &mut self.stats {
+            stats.lateness.record(lateness);
+        }
     }
 
     fn aux_key(&mut self, code: u16, value: i32) -> io::Result<()> {
@@ -427,6 +460,14 @@ impl Pump {
             if let Output::Request(request) = output {
                 self.sender.send(Message::Action(request));
             }
+        }
+    }
+}
+
+impl Drop for Pump {
+    fn drop(&mut self) {
+        if let Some(stats) = &self.stats {
+            info!("latency, final\n  {}", stats.summary());
         }
     }
 }

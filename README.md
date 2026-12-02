@@ -46,6 +46,30 @@ A file with a mistake is reported with the exact setting at fault, and the previ
 * *Profiles do not follow the app*: needs KWin. Other desktops can still switch with a key, the tray or `inkdeckctl`.
 * A report for a bug: Diagnostics page, "Copy everything".
 
+## Performance
+
+Measured on the author's machine (8 cores, KDE Plasma) with the real recordings in `fixtures/`:
+
+| What | Result |
+|---|---|
+| Core driver and translation, per report | 0.1 us on average, 1 us at the 99.9th percentile |
+| Reading a report to having its output ready (dry run) | 3.8 us on average, 33 us at the 99th percentile |
+| Waking up for a report, idle machine | 66 us median, 131 us at the 99th percentile |
+| Waking up for a report, all 8 cores busy | 66 us median, 524 us at the 99th percentile |
+| CPU while the pen is in use | about 0.2% of one core |
+| CPU and wake-ups while idle | none from the device thread |
+| Memory | 9 MB resident, of which 1.2 MB is private |
+
+The tablet itself reports every 4 ms, so the driver adds well under 1% to it. Run `inkdeckd --stats` to
+measure the whole path on a live tablet: it logs the time from reading each report to having written the output
+(`--replay FILE --dry-run --stats` also logs how late each wake-up was). `cargo test --release -p inkdeck-daemon
+--test bench -- --ignored --nocapture` repeats the per-report benchmark.
+
+Two things were tried and not done. The kernel input write is two system calls and an empty `read` follows each
+report, which together cost about 0.2 us, so changing them is not worth the risk. Real-time scheduling would
+cut the busy-machine tail from 524 us to well below that, but this system has no real-time CPU reserve (a bug could
+freeze it), and it would need `unsafe` code.
+
 ## Development
 
 ```

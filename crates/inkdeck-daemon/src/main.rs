@@ -44,6 +44,9 @@ struct Args {
     /// Use this socket instead of $XDG_RUNTIME_DIR/inkdeck.sock.
     #[arg(long, value_name = "FILE")]
     socket: Option<PathBuf>,
+    /// Measure how long each report takes from being read to being written, and log it.
+    #[arg(long)]
+    stats: bool,
     /// Do not use any desktop integration.
     #[arg(long)]
     no_desktop: bool,
@@ -114,6 +117,7 @@ fn main() -> Result<()> {
         shared: Arc::clone(&shared),
         sender,
         dry_run: args.dry_run,
+        stats: args.stats,
     };
     let thread = thread.spawn(source)?;
 

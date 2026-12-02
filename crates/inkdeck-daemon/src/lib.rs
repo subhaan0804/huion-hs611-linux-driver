@@ -17,6 +17,7 @@ pub mod emit;
 pub mod link;
 pub mod selection;
 pub mod server;
+pub mod stats;
 pub mod store;
 pub mod telemetry;
 pub mod uinput;
