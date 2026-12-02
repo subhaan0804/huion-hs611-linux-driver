@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Inkdeck
+GenericName=Tablet Settings
+Comment=Set up the keys, pen and touch strip of a Huion HS611
+Exec=inkdeck
+Icon=io.github.inkdeck
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=tablet;pen;stylus;huion;drawing;
+StartupWMClass=io.github.inkdeck

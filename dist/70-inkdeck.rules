@@ -1,0 +1,18 @@
+# Lets the user at the computer use the Huion HS611 and create virtual input devices.
+# The number must stay below 73, because 73-seat-late.rules acts on the uaccess tag.
+
+ACTION=="remove", GOTO="inkdeck_end"
+
+# USB device: reading the firmware ID, switching modes and resetting.
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="256c", ATTR{idProduct}=="006f", TAG+="uaccess"
+
+# Reports from the tablet.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="256c", ATTRS{idProduct}=="006f", TAG+="uaccess"
+
+# The tablet's own input devices, in case the media keys have to be read from there.
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{idVendor}=="256c", ATTRS{idProduct}=="006f", TAG+="uaccess"
+
+# Virtual input devices. This lets any program of that user simulate input.
+SUBSYSTEM=="misc", KERNEL=="uinput", TAG+="uaccess", OPTIONS+="static_node=uinput"
+
+LABEL="inkdeck_end"
