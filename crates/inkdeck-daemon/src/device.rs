@@ -281,7 +281,20 @@ impl DeviceThread {
             }
             for (device, fd) in aux.iter_mut().zip(&fds[2..]) {
                 if is_ready(fd) {
-                    let keys = device.fetch_events()?;
+                    let keys = match device.fetch_events() {
+                        Ok(keys) => keys,
+                        // Nothing to read after all, or a signal came first. Poll will say
+                        // when there is more.
+                        Err(error)
+                            if matches!(
+                                error.kind(),
+                                io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
+                            ) =>
+                        {
+                            continue;
+                        }
+                        Err(error) => return Err(error),
+                    };
                     aux_events.extend(
                         keys.filter(|event| event.event_type() == evdev::EventType::KEY)
                             .map(|event| (event.code(), event.value())),
