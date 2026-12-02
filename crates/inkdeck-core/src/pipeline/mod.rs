@@ -27,6 +27,16 @@ pub struct Pipeline {
     previous_mm: Option<Point>,
     /// Movement too small to send as a whole unit yet.
     remainder: Point,
+    /// What `previous_mm` and `remainder` were measured for.
+    motion_kind: Option<MotionKind>,
+}
+
+/// Scrolling and pointer motion count in different units, so neither may inherit the other's
+/// leftovers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum MotionKind {
+    Pan,
+    Pointer,
 }
 
 impl Pipeline {
@@ -46,7 +56,8 @@ impl Pipeline {
         let surface = profile.rotation.point(profile.normalise(sample));
         if let Some(speed) = modes.pan_speed() {
             self.lift(out);
-            let (right, down) = self.motion(profile, surface, NOTCH * speed / 10.0);
+            let (right, down) =
+                self.motion(MotionKind::Pan, profile, surface, NOTCH * speed / 10.0);
             if (right, down) != (0, 0) {
                 // Content follows the pen: moving down scrolls up, and moving right scrolls left.
                 out.push(Output::Scroll {
@@ -56,7 +67,7 @@ impl Pipeline {
             }
         } else if profile.relative != modes.relative() {
             self.hide(out);
-            let (dx, dy) = self.motion(profile, surface, profile.sensitivity);
+            let (dx, dy) = self.motion(MotionKind::Pointer, profile, surface, profile.sensitivity);
             if (dx, dy) != (0, 0) {
                 out.push(Output::Motion { dx, dy });
             }
@@ -139,10 +150,15 @@ impl Pipeline {
     /// Distance moved since the last sample, in whole units of `1 / units_per_mm`.
     fn motion(
         &mut self,
+        kind: MotionKind,
         profile: &CompiledProfile,
         surface: Point,
         units_per_mm: f64,
     ) -> (i32, i32) {
+        if self.motion_kind != Some(kind) {
+            self.forget_motion();
+            self.motion_kind = Some(kind);
+        }
         let (width, height) = profile.surface_mm;
         let mm = Point::new(surface.x * width, surface.y * height);
         let previous = self.previous_mm.replace(mm).unwrap_or(mm);
@@ -155,6 +171,7 @@ impl Pipeline {
     fn forget_motion(&mut self) {
         self.previous_mm = None;
         self.remainder = Point::default();
+        self.motion_kind = None;
     }
 
     /// Ends contact but leaves the cursor where it is.
