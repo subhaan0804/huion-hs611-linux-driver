@@ -12,6 +12,9 @@ const STRONGEST_CUTOFF: f64 = 0.5;
 /// How much the cutoff rises with speed, which is measured in desktop widths per second.
 const SPEED_GAIN: f64 = 60.0;
 const SPEED_CUTOFF: f64 = 1.0;
+/// The shortest time counted between samples. USB cannot deliver reports faster than this, so
+/// a shorter gap only means several queued reports were read at once.
+const MIN_STEP: Duration = Duration::from_millis(1);
 
 #[derive(Debug, Clone, Default)]
 pub struct Smoother {
@@ -34,8 +37,7 @@ impl Smoother {
 
     /// `strength` runs from 0 (off) to 1.
     pub fn apply(&mut self, strength: f64, raw: Point, now: Duration) -> Point {
-        let Some(last) = self.last.filter(|last| strength > 0.0 && now > last.at) else {
-            // Samples with equal timestamps pass through, since their speed is undefined.
+        let Some(last) = self.last.filter(|_| strength > 0.0) else {
             self.last = Some(State {
                 at: now,
                 raw,
@@ -44,6 +46,8 @@ impl Smoother {
             });
             return raw;
         };
+        // Reports read in one go have nearly the same time, which would make the speed huge.
+        let now = now.max(last.at + MIN_STEP);
         let dt = (now - last.at).as_secs_f64();
         let instant_speed = (raw.x - last.raw.x).hypot(raw.y - last.raw.y) / dt;
         let speed = mix(last.speed, instant_speed, alpha(SPEED_CUTOFF, dt));
@@ -82,6 +86,21 @@ mod tests {
             let p = Point::new(f64::from(i) * 0.1, 0.5);
             assert_eq!(s.apply(0.0, p, STEP * i as u32), p);
         }
+    }
+
+    #[test]
+    fn reports_read_at_once_are_smoothed_without_a_jump() {
+        let mut s = Smoother::default();
+        let mut x = 0.0;
+        for i in 0..50 {
+            x = s.apply(0.8, Point::new(0.5, 0.5), STEP * i).x;
+        }
+        // Two queued reports with the same time: the second must not snap to its raw position.
+        let at = STEP * 50;
+        let first = s.apply(0.8, Point::new(0.5001, 0.5), at).x;
+        let second = s.apply(0.8, Point::new(0.5002, 0.5), at).x;
+        assert!(first > x && second > first, "{x} {first} {second}");
+        assert!(second < 0.5002, "{second}");
     }
 
     #[test]
