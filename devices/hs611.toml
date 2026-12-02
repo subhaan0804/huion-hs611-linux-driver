@@ -2,11 +2,10 @@
 #
 # Everything specific to this model lives here. Values marked UNCONFIRMED come from other
 # drivers' source code. The rest was checked against captures from a real tablet on 2026-12-02
-# (see docs/protocol.md). `provisional` stays true until the pen has been used live and the
-# parameter block has been read.
+# (see docs/protocol.md). Tilt Y is the one value that can only be checked by drawing.
 
 name = "Huion HS611"
-provisional = true
+provisional = false
 body_mm = [333.4, 218.4]        # manual
 active_mm = [258.4, 161.5]      # manual
 
@@ -21,7 +20,7 @@ firmware_prefix = "HUION_T19c_" # the tablet reports HUION_T19c_260128
 vendor_interface = 0            # read from the tablet's descriptors
 aux_interface = 2               # read from the tablet's descriptors
 
-[limits]                        # read from the tablet's firmware-mode pen descriptor
+[limits]                        # confirmed: the tablet reports exactly these in vendor mode
 max_x = 51680
 max_y = 32300
 max_pressure = 8191

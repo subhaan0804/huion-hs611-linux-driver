@@ -6,7 +6,9 @@ pkgdesc="Driver and settings app for the Huion HS611 tablet"
 arch=('x86_64')
 license=('MIT')
 depends=('gcc-libs' 'glibc' 'libglvnd' 'libxkbcommon' 'systemd-libs' 'wayland')
-makedepends=('cargo')
+# A Rust toolchain is needed too. It is checked in prepare(), because it may come from rustup
+# instead of a package, which pacman cannot see.
+makedepends=()
 optdepends=('kwin: profiles that follow the focused app, and monitor mapping')
 # Link-time optimisation is set in Cargo.toml. makepkg's own flags break some C dependencies.
 options=('!lto')
@@ -14,6 +16,7 @@ options=('!lto')
 _root="$startdir/.."
 
 prepare() {
+    command -v cargo >/dev/null || { error "cargo is not installed"; return 1; }
     cd "$_root"
     cargo fetch --locked
 }

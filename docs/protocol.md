@@ -15,6 +15,12 @@ fails if the description or the code drifts from them. The rest comes from other
 * The **eight media keys** are unchanged in vendor mode: they still arrive on interface 2. They are not
   programmable on the tablet, so the daemon grabs interface 2 and turns them into controls. *Confirmed.*
 
+## The parameter block (confirmed)
+
+String descriptor 200 returns `13 03 e0 c9 00 2c 7e 00 ff 1f d8 13 03 0a 00 01 04 3c 3e`. X max is `0x00c9e0` = 51680, Y max is
+`0x007e2c` = 32300, pressure max is `0x1fff` = 8191 and the resolution is `0x13d8` = 5080 lines per inch. These equal the values
+in the device file. The recordings' pen X stayed below about 41000 only because the right part of the tablet was not used.
+
 ## Reports on interface 0 (confirmed)
 
 Byte 0 is the report ID `8`. Byte 1 is the type.
@@ -58,12 +64,10 @@ The mapping of usages to key codes is the kernel's standard one but has not been
 
 ## Still open
 
-1. **The parameter block** (string descriptor 200). The tool prints it when it switches, but it was not saved.
-   Pen X never went above about 41000 in the recordings, although the description says 51680. Either the recording never
-   reached the right edge, or the limit is lower. `inkdeck-probe switch` prints it, and settles this.
-2. **Whether a USB reset brings back normal mode** without replugging. The guide ends with one.
-3. **Tilt Y direction.** The kernel flips it; the description does the same. It can only be checked by drawing.
-4. **Whether libinput accepts the virtual pen** with the tablet's own USB IDs. If not, change `uinput.rs::create_pen`.
-5. **Whether KWin's `mapToWorkspace`** makes the pen cover the whole desktop. If not, set `outputName` and
+1. **Whether a USB reset brings back normal mode** without replugging. The tool sends one at the end; the pen working
+   afterwards has not been confirmed yet.
+2. **Tilt Y direction.** The kernel flips it; the description does the same. It can only be checked by drawing.
+3. **Whether libinput accepts the virtual pen** with the tablet's own USB IDs. If not, change `uinput.rs::create_pen`.
+4. **Whether KWin's `mapToWorkspace`** makes the pen cover the whole desktop. If not, set `outputName` and
    `outputArea` when the mapping changes (`desktop/kwin.rs`).
-6. **Positions of the media keys** in the drawing are estimated, and the labels printed on them are unknown.
+5. **Positions of the media keys** in the drawing are estimated, and the labels printed on them are unknown.
