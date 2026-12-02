@@ -15,6 +15,31 @@ Read from sysfs and `lsusb` on 2026-11-15.
   * 2: keyboard (report ID `0x03`) and consumer control (report ID `0x01`).
 * In this normal mode the side keys type fixed shortcuts. This is why the desktop cannot offer more.
 
+## Captured on 2026-12-02
+
+Firmware ID: `HUION_T19c_260128`, which matches the assumed `HUION_T19c_` prefix.
+
+In the tablet's normal mode, each side key sends a keyboard report on interface 2 (report ID `3`, byte 1
+modifiers, byte 2 the key). From an interrupted capture, keys pressed top to bottom, so the order is
+assumed from the order of pressing:
+
+| Key | Report | Meaning |
+|---|---|---|
+| 1 | `03 00 05` | B |
+| 2 | `03 00 30` | ] |
+| 3 | `03 00 2f` | [ |
+| 4 | `03 01 57` | Ctrl + Keypad + |
+| 5 | `03 01 56` | Ctrl + Keypad - |
+| 6 | `03 00 2c` | Space |
+| 7 | `03 00 3f` | F6 |
+| 8 | `03 07 11` | Ctrl + Shift + Alt + N |
+| 9 | `03 05 1d` | Ctrl + Alt + Z |
+| 10 | not captured | |
+
+Modifier byte: `01` Ctrl, `02` Shift, `04` Alt. These look like Photoshop's defaults for brush, brush size, zoom, pan, and so on.
+That recording was lost when Ctrl + Alt + Z suspended the terminal job, and the tool was changed so that it now holds the keys
+while recording in normal mode.
+
 ## Assumed, not yet checked
 
 | What | Assumed value | Source | Where it is used |

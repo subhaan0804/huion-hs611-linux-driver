@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 use inkdeck_core::device::DeviceDescription;
+use inkdeck_hw::grab::KeyGrab;
 use inkdeck_hw::{capture, nodes};
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
@@ -31,15 +32,23 @@ pub fn stop_flag() -> Result<Arc<AtomicBool>> {
     Ok(stop)
 }
 
-/// Records until `duration` has passed or `stop` is set, and returns the number of reports.
+/// Records until `duration` has passed or `stop` is set, and returns the number of reports. With
+/// `hold_keys`, the tablet's keys do not type while recording, which matters in its normal mode.
 pub fn run(
     device: &DeviceDescription,
     path: &Path,
     duration: Duration,
     stop: &AtomicBool,
+    hold_keys: bool,
 ) -> Result<usize> {
+    let nodes = nodes::find(&device.usb).context("cannot read sysfs")?;
+    let _grab = if hold_keys {
+        Some(KeyGrab::new(&device.usb, &nodes)?)
+    } else {
+        None
+    };
     let mut interfaces = Vec::new();
-    for node in nodes::find(&device.usb).context("cannot read sysfs")? {
+    for node in nodes {
         let file = File::open(&node.hidraw)
             .with_context(|| format!("cannot open {}", node.hidraw.display()))?;
         interfaces.push((node.interface, file));
@@ -83,6 +92,8 @@ pub fn run(
             let at = start.elapsed();
             let data = &buffer[..length];
             writer.write(at, *interface, data)?;
+            // Reports are rare, and a recording that is cut short must still be readable.
+            writer.flush()?;
             count += 1;
             println!("{:8.3}  if{interface}  {data:02x?}", at.as_secs_f64());
         }

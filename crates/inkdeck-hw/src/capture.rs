@@ -34,6 +34,10 @@ impl<W: Write> Writer<W> {
         self.0.write_all(data)
     }
 
+    pub fn flush(&mut self) -> io::Result<()> {
+        self.0.flush()
+    }
+
     pub fn finish(mut self) -> io::Result<()> {
         self.0.flush()
     }

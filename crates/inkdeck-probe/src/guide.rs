@@ -27,7 +27,7 @@ const fn step(name: &'static str, seconds: u64, instructions: &'static str) -> S
 }
 
 /// Recorded before switching. This shows each key's factory function, and how the media keys
-/// report. The keys really do type during these steps.
+/// report. The tool holds the keys during these steps, so they type nothing.
 const FIRMWARE_STEPS: &[Step] = &[
     step(
         "firmware-keys",
@@ -93,18 +93,25 @@ pub fn run(device: &DeviceDescription, dir: &Path) -> Result<()> {
     println!(
         "This records {} short captures into {}.\n\
          Press Enter to start each one. Ctrl+C stops and restores the tablet.\n\n\
-         Part 1: the tablet's normal mode. The keys will really type, so click on an empty\n\
-         text editor after pressing Enter. Each recording starts 3 seconds later.",
+         Part 1: the tablet's normal mode. The tool holds the tablet's keys while it records,\n\
+         so they do not type anything. Each recording starts 2 seconds after Enter.",
         FIRMWARE_STEPS.len() + VENDOR_STEPS.len(),
         dir.display(),
     );
     let stop = record::stop_flag()?;
-    record_steps(device, dir, FIRMWARE_STEPS, Duration::from_secs(3), &stop)?;
+    record_steps(
+        device,
+        dir,
+        FIRMWARE_STEPS,
+        Duration::from_secs(2),
+        &stop,
+        true,
+    )?;
 
     println!("\nPart 2: vendor mode. The pen will not move the cursor until this is finished.");
     confirm("Press Enter to switch the tablet", &stop)?;
     let mode = enter(device)?;
-    let result = record_steps(device, dir, VENDOR_STEPS, Duration::ZERO, &stop);
+    let result = record_steps(device, dir, VENDOR_STEPS, Duration::ZERO, &stop, false);
     // Restore first, so that a failed step does not leave the pen dead.
     restore(mode)?;
     result?;
@@ -127,6 +134,7 @@ fn record_steps(
     steps: &[Step],
     delay: Duration,
     stop: &AtomicBool,
+    hold_keys: bool,
 ) -> Result<()> {
     for step in steps {
         println!(
@@ -138,7 +146,13 @@ fn record_steps(
         check(stop)?;
         println!("Recording...");
         let path = dir.join(format!("{}.bin", step.name));
-        let count = record::run(device, &path, Duration::from_secs(step.seconds), stop)?;
+        let count = record::run(
+            device,
+            &path,
+            Duration::from_secs(step.seconds),
+            stop,
+            hold_keys,
+        )?;
         check(stop)?;
         println!("Recorded {count} reports.");
     }

@@ -89,7 +89,13 @@ fn main() -> Result<()> {
                 Some(enter(&device)?)
             };
             let path = dir.join(format!("{name}.bin"));
-            let result = record::run(&device, &path, Duration::from_secs(seconds), &stop);
+            let result = record::run(
+                &device,
+                &path,
+                Duration::from_secs(seconds),
+                &stop,
+                firmware,
+            );
             // Restore first, so that a failed capture does not leave the pen dead.
             let restored = mode.map_or(Ok(()), restore);
             println!("Saved {} reports to {}", result?, path.display());
