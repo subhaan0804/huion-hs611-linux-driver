@@ -66,6 +66,11 @@ impl Pipeline {
         }
     }
 
+    /// Whether the virtual pen is in range.
+    pub fn in_range(&self) -> bool {
+        self.last.is_some()
+    }
+
     /// The pen left, or the tablet was disconnected.
     pub fn leave(&mut self, out: &mut Vec<Output>) {
         self.hide(out);

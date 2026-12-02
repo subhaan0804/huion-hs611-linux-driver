@@ -458,6 +458,22 @@ fn light_contact_below_the_threshold_only_hovers() {
 }
 
 #[test]
+fn a_button_held_as_the_pen_arrives_follows_the_pen_into_range() {
+    let mut rig = Rig::new(|_| {});
+    let out = rig.pen(LOWER, 0.5, 0.5, 0);
+    let pressed = Output::PenButton {
+        button: PenButton::Primary,
+        down: true,
+    };
+    let entry = out
+        .iter()
+        .position(|o| matches!(o, Output::Pen(f) if f.in_range))
+        .expect("the pen comes into range");
+    let button = out.iter().position(|o| *o == pressed).expect("the button");
+    assert!(entry < button, "{out:?}");
+}
+
+#[test]
 fn a_pen_that_stops_reporting_leaves_and_releases_its_buttons() {
     let mut rig = Rig::new(|_| {});
     rig.pen(LOWER | TIP, 0.5, 0.5, 4000);
@@ -551,7 +567,9 @@ fn panning_lifts_the_pen_and_scrolls() {
 fn the_tip_can_do_something_other_than_draw() {
     let mut rig = Rig::new(|p| p.pen.tip = combo("a"));
     let out = rig.pen(TIP, 0.5, 0.5, 4000);
-    assert_eq!(out[0], key("a", true));
+    // The pen comes into range first, as it does for its buttons.
+    assert!(matches!(out[0], Output::Pen(f) if f.in_range));
+    assert_eq!(out[1], key("a", true));
     assert!(!frame(&out).touching);
     assert_eq!(rig.pen(0, 0.5, 0.5, 0)[0], key("a", false));
 }

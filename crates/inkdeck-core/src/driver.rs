@@ -133,6 +133,8 @@ impl Driver {
             return self.pen_left(now, out);
         }
         self.pen_seen = Some(now);
+        let entering = !self.pipeline.in_range();
+        let buttons_start = out.len();
         let touching = self.profile.touches(sample);
         let tip_action = touching && !self.profile.tip_draws;
         for (control, pressed) in [
@@ -145,6 +147,7 @@ impl Driver {
                     .set_control(&self.profile, control, pressed, now, out);
             }
         }
+        let buttons_end = out.len();
 
         let contact = touching && self.profile.tip_draws;
         let modes = self.engine.modes();
@@ -153,6 +156,9 @@ impl Driver {
         let modes = self.engine.modes();
         self.pipeline
             .process(&self.profile, modes, sample, contact, now, out);
+        if entering {
+            buttons_after_entry(out, buttons_start, buttons_end);
+        }
     }
 
     fn pen_left(&mut self, now: Duration, out: &mut Vec<Output>) {
@@ -208,5 +214,17 @@ impl Driver {
         self.clicking = false;
         self.pen_seen = None;
         self.pipeline.leave(out);
+    }
+}
+
+/// Moves what the pen's controls did (`out[start..end]`) to just after the frame that brings
+/// the virtual pen into range. libinput ignores a pen button on a tool that is not in range, so
+/// a button held as the pen arrives would otherwise be lost.
+fn buttons_after_entry(out: &mut [Output], start: usize, end: usize) {
+    let entry = out[end..]
+        .iter()
+        .position(|output| matches!(output, Output::Pen(frame) if frame.in_range));
+    if let Some(entry) = entry {
+        out[start..=end + entry].rotate_left(end - start);
     }
 }
