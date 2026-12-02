@@ -43,6 +43,9 @@ pub fn parse_report(spec: &ProtocolSpec, data: &[u8]) -> Report {
         kind if kind == spec.keys_kind => Report::Keys(u32::from_le_bytes([r[4], r[5], r[6], 0])),
         kind if kind == spec.strip_kind => Report::Strip((r[5] != 0).then_some(r[5])),
         kind if spec.ignored_kinds.contains(&kind) => Report::Unknown,
+        // A sub-report this description does not know about. Read as a pen, it would move the
+        // cursor or end a stroke.
+        flags if flags & !spec.pen_flags() != 0 => Report::Unknown,
         flags => {
             let tilt_y = r[11] as i8;
             Report::Pen(PenSample {
@@ -170,6 +173,19 @@ mod tests {
             parse(&[0x08, 0xf1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]),
             Report::Unknown
         );
+    }
+
+    #[test]
+    fn unknown_sub_reports_are_not_read_as_the_pen() {
+        // 0xc0 and 0x08 carry bits that are not pen flags; 0x87 and 0x00 are pen reports.
+        for kind in [0xc0, 0x88, 0x08, 0xa1] {
+            let r = [0x08, kind, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0];
+            assert_eq!(parse(&r), Report::Unknown, "{kind:#x}");
+        }
+        for kind in [0x87, 0x00] {
+            let r = [0x08, kind, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0];
+            assert!(matches!(parse(&r), Report::Pen(_)), "{kind:#x}");
+        }
     }
 
     #[test]

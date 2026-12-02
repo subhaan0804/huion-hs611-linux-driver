@@ -70,6 +70,13 @@ pub struct ProtocolSpec {
     pub proximity_timeout_ms: u64,
 }
 
+impl ProtocolSpec {
+    /// Every bit a pen report may have set.
+    pub fn pen_flags(&self) -> u8 {
+        self.pen_in_range_mask | self.pen_tip_mask | self.pen_lower_mask | self.pen_upper_mask
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StripSpec {
