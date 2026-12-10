@@ -134,7 +134,7 @@ fn movement(ui: &mut Ui, pen: &mut PenConfig) {
     });
     match pen.mode {
         PenMode::Absolute => {
-            ui.add(Slider::new(&mut pen.smoothing, 0.0..=1.0).text("smoothing"));
+            ui.add(percent(&mut pen.smoothing).text("smoothing"));
             ui.checkbox(&mut pen.tilt, "Report tilt");
         }
         PenMode::Relative => {

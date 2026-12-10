@@ -73,6 +73,8 @@ fn snapshot(theme: config::Theme) -> Snapshot {
         .into(),
         settings: Settings {
             theme,
+            // The tests below use every feature; `simple_view_*` turns this off.
+            advanced: true,
             app_rules: vec![AppRule {
                 app_id: "org.kde.krita".into(),
                 profile: "krita".into(),
@@ -184,6 +186,34 @@ fn looking_at_every_page_changes_nothing() {
     }
     assert_eq!(rig.draft(), before);
     assert_eq!(rig.requests(), []);
+}
+
+#[test]
+fn the_simple_view_hides_advanced_pages_and_layers() {
+    let mut rig = Rig::new(config::Theme::Light);
+    let mut simple = snapshot(config::Theme::Light);
+    simple.settings.advanced = false;
+    simple.profiles.get_mut("default").unwrap().layers.clear();
+    rig.update(Update::Snapshot(Box::new(simple)));
+    rig.app().page = Page::Profiles;
+    rig.run();
+    assert_eq!(
+        rig.app().page,
+        Page::Tablet,
+        "a hidden page falls back to the tablet"
+    );
+    for hidden in ["Profiles", "Diagnostics", "Add layer"] {
+        assert!(
+            rig.harness.query_by_label(hidden).is_none(),
+            "{hidden} is shown"
+        );
+    }
+    for shown in ["Tablet", "Pen", "Mapping", "Settings"] {
+        assert!(
+            rig.harness.query_by_label(shown).is_some(),
+            "{shown} is missing"
+        );
+    }
 }
 
 #[test]

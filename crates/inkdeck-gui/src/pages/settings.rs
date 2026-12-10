@@ -12,6 +12,13 @@ pub fn show(ui: &mut Ui, model: &mut Model) {
         return;
     };
     let mut settings = snapshot.settings.clone();
+    card(ui, "Options", |ui| {
+        ui.checkbox(&mut settings.advanced, "Show advanced options");
+        ui.weak(
+            "Adds layers, tap and hold gestures, macros, running programs, profiles for \
+             each app, and diagnostics.",
+        );
+    });
     card(ui, "Appearance", |ui| {
         ui.horizontal(|ui| {
             for (theme, label) in [

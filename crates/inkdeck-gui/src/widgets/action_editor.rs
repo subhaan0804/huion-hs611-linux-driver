@@ -16,6 +16,8 @@ pub struct Choices {
     pub layers: Vec<String>,
     /// IDs and names.
     pub profiles: Vec<(String, String)>,
+    /// Offer every kind of action, not only the common ones.
+    pub advanced: bool,
 }
 
 /// `salt` must be unique for each action that is visible at the same time.
@@ -28,7 +30,9 @@ pub fn show(ui: &mut Ui, salt: &str, action: &mut Action, place: Place, choices:
             .selected_text(kind.label())
             .show_ui(ui, |ui| {
                 for option in Kind::ALL {
-                    if option.is_available(place, !choices.layers.is_empty()) {
+                    // The current kind stays listed, so that it can still be seen.
+                    let offered = choices.advanced || !option.is_advanced() || option == current;
+                    if offered && option.is_available(place, !choices.layers.is_empty()) {
                         ui.selectable_value(&mut kind, option, option.label());
                     }
                 }

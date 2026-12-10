@@ -70,9 +70,15 @@ impl App {
             .exact_size(150.0)
             .resizable(false)
             .show(ui, |ui| {
+                let advanced = self.model.advanced();
+                if self.page.is_advanced() && !advanced {
+                    self.page = Page::Tablet;
+                }
                 ui.with_layout(egui::Layout::top_down_justified(egui::Align::Min), |ui| {
                     for page in Page::ALL {
-                        ui.selectable_value(&mut self.page, page, page.label());
+                        if advanced || !page.is_advanced() {
+                            ui.selectable_value(&mut self.page, page, page.label());
+                        }
                     }
                 });
             });
@@ -126,6 +132,7 @@ impl App {
         Choices {
             layers: layers.unwrap_or_default(),
             profiles: self.profile_names(),
+            advanced: self.model.advanced(),
         }
     }
 

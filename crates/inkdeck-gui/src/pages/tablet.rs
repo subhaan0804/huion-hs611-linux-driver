@@ -45,13 +45,19 @@ impl TabletPage {
         {
             self.layer = None;
         }
-        self.layer_bar(ui, profile);
+        // Layers are an advanced feature, but existing ones stay reachable.
+        if choices.advanced || !profile.layers.is_empty() {
+            self.layer_bar(ui, profile);
+        } else {
+            self.layer = None;
+        }
         ui.horizontal_top(|ui| {
             let width = (ui.available_width() - EDITOR_WIDTH - theme::SPACING).max(300.0);
             ui.vertical(|ui| {
                 ui.set_width(width);
                 self.drawing(ui, &model.device, profile, &model.live);
                 ui.weak("Click a control to change it. Controls light up when you use them.");
+                self.overview(ui, &model.device, profile);
             });
             ui.vertical(|ui| {
                 ui.set_width(EDITOR_WIDTH);
@@ -158,6 +164,49 @@ impl TabletPage {
                 FontId::proportional(13.0),
                 color,
             );
+        }
+    }
+
+    /// The drawing has no room to label the top keys and the strip, so they are listed here.
+    fn overview(&mut self, ui: &mut Ui, device: &DeviceDescription, profile: &Profile) {
+        let top: Vec<(String, String)> = device
+            .controls
+            .iter()
+            .filter(|control| control.id.starts_with("media"))
+            .map(|control| {
+                let text = self
+                    .action(profile, &control.id)
+                    .map_or_else(|| "Do nothing".to_owned(), describe);
+                (control.id.clone(), format!("{} – {text}", control.label))
+            })
+            .collect();
+        ui.add_space(theme::SPACING);
+        egui::Grid::new("top-keys")
+            .num_columns(2)
+            .spacing(vec2(theme::SPACING, 4.0))
+            .show(ui, |ui| {
+                for (i, (id, text)) in top.into_iter().enumerate() {
+                    if ui.selectable_label(self.selected == id, text).clicked() {
+                        self.selected = id;
+                    }
+                    if i % 2 == 1 {
+                        ui.end_row();
+                    }
+                }
+            });
+        let modes: Vec<&str> = profile
+            .strip
+            .modes
+            .iter()
+            .map(|m| m.name.as_str())
+            .collect();
+        let strip = if modes.is_empty() {
+            "Touch strip – Do nothing".to_owned()
+        } else {
+            format!("Touch strip – {}", modes.join(" · "))
+        };
+        if ui.selectable_label(self.selected == STRIP, strip).clicked() {
+            self.selected = STRIP.to_owned();
         }
     }
 

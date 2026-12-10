@@ -38,6 +38,11 @@ impl Page {
         }
     }
 
+    /// Pages for fine control, shown only with advanced options on.
+    pub fn is_advanced(self) -> bool {
+        matches!(self, Self::Profiles | Self::Diagnostics)
+    }
+
     /// Whether the page shows pen and raw report events.
     pub fn is_live(self) -> bool {
         matches!(self, Self::Pen | Self::Diagnostics)

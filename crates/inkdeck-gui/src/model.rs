@@ -154,6 +154,11 @@ impl Model {
         }
     }
 
+    /// Whether every option is shown. Without a driver to ask, the simple view.
+    pub fn advanced(&self) -> bool {
+        self.snapshot().is_some_and(|s| s.settings.advanced)
+    }
+
     /// The problem that keeps the draft from being saved.
     pub fn draft_error(&self) -> Option<ConfigError> {
         self.editor.as_ref()?.draft.validate(&self.device).err()

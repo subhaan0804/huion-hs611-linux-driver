@@ -204,6 +204,8 @@ pub struct Settings {
     pub notifications: bool,
     pub tray: bool,
     pub theme: Theme,
+    /// Shows every option in the settings app. Off, it shows what most people need.
+    pub advanced: bool,
     #[serde(rename = "app_rule")]
     pub app_rules: Vec<AppRule>,
 }
@@ -216,6 +218,7 @@ impl Default for Settings {
             notifications: true,
             tray: true,
             theme: Theme::System,
+            advanced: false,
             app_rules: Vec::new(),
         }
     }

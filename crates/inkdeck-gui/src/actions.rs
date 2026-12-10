@@ -135,6 +135,23 @@ impl Kind {
         }
     }
 
+    /// Offered only with advanced options on.
+    pub fn is_advanced(self) -> bool {
+        matches!(
+            self,
+            Self::Macro
+                | Self::Run
+                | Self::Gesture
+                | Self::Layer
+                | Self::PanScroll
+                | Self::Precision
+                | Self::Relative
+                | Self::NextMonitor
+                | Self::SwitchProfile
+                | Self::OpenSettings
+        )
+    }
+
     pub fn is_available(self, place: Place, has_layers: bool) -> bool {
         match self {
             Self::PenTip => place == Place::PenTip,
