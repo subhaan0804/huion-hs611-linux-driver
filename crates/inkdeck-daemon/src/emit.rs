@@ -109,6 +109,12 @@ impl Translator {
                 key(old, false),
             ];
             write(Target::Pen, &leave)?;
+            if tool.is_none() {
+                // KDE hides the cursor while no tablet tool is in range, until the mouse moves.
+                // A move there and back shows it again where the pen was, without moving it.
+                write(Target::Mouse, &[rel(Rel::REL_X, 1)])?;
+                write(Target::Mouse, &[rel(Rel::REL_X, -1)])?;
+            }
         }
         self.tool = tool;
         let Some(tool) = tool else { return Ok(()) };
@@ -233,7 +239,16 @@ mod tests {
             (KeyCode::BTN_TOUCH.code(), 0),
             (KeyCode::BTN_TOOL_RUBBER.code(), 0),
         ];
-        assert_eq!(packets, [(Target::Pen, expected)]);
+        // The mouse moves there and back, so that KDE shows the cursor where the pen left.
+        let x = Rel::REL_X.0;
+        assert_eq!(
+            packets,
+            [
+                (Target::Pen, expected),
+                (Target::Mouse, vec![(x, 1)]),
+                (Target::Mouse, vec![(x, -1)]),
+            ]
+        );
         assert_eq!(run(&mut t, gone), []);
     }
 
