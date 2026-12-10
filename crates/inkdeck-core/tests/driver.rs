@@ -285,7 +285,7 @@ fn one_key_can_tap_hold_and_double_tap() {
 
     // Hold: starts at the threshold and lasts until release.
     assert_eq!(rig.keys(1), []);
-    assert_eq!(rig.wait(300), [key("shift", true)]);
+    assert_eq!(rig.wait(500), [key("shift", true)]);
     assert_eq!(rig.keys(0), [key("shift", false)]);
 
     // Double tap: the second press holds its action.
@@ -309,7 +309,7 @@ fn a_late_release_still_counts_as_a_hold() {
     // The release arrives before the thread had a chance to wake up for the deadline.
     let mut rig = Rig::new(|p| p.set_binding("key1", gesture(|g| g.hold = combo("b"))));
     rig.keys(1);
-    rig.now += Duration::from_millis(400);
+    rig.now += Duration::from_millis(600);
     assert_eq!(rig.keys(0), tapped("b"));
 }
 
@@ -507,7 +507,7 @@ fn a_button_held_as_the_pen_arrives_follows_the_pen_into_range() {
     let mut rig = Rig::new(|_| {});
     let out = rig.pen(LOWER, 0.5, 0.5, 0);
     let pressed = Output::PenButton {
-        button: PenButton::Primary,
+        button: PenButton::Secondary,
         down: true,
     };
     let entry = out
@@ -525,7 +525,7 @@ fn a_pen_that_stops_reporting_leaves_and_releases_its_buttons() {
     assert_eq!(rig.wait(99), []);
     let out = rig.wait(1);
     let released = Output::PenButton {
-        button: PenButton::Primary,
+        button: PenButton::Secondary,
         down: false,
     };
     assert_eq!(out[0], released);
@@ -543,7 +543,7 @@ fn pen_buttons_do_nothing_outside_an_ignored_area() {
     assert_eq!(rig.pen(LOWER, 0.8, 0.8, 0), []);
     // Coming back inside with the button still held presses it.
     let pressed = Output::PenButton {
-        button: PenButton::Primary,
+        button: PenButton::Secondary,
         down: true,
     };
     assert!(rig.pen(LOWER, 0.2, 0.2, 0).contains(&pressed));

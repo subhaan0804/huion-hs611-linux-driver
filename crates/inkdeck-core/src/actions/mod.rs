@@ -158,7 +158,10 @@ choices!(MouseButton {
 
 choices!(Direction { Up => "Up", Down => "Down", Left => "Left", Right => "Right" });
 
-choices!(PenButton { Primary => "Primary (lower)", Secondary => "Secondary (upper)" });
+choices!(PenButton {
+    Primary => "Pen button 1 (middle click in most apps)",
+    Secondary => "Pen button 2 (right click in most apps)",
+});
 
 choices!(MediaKey {
     PlayPause => "Play / pause",
@@ -201,8 +204,10 @@ fn default_precision() -> f64 {
     3.0
 }
 
+/// Long enough that an ordinary press is never taken for a hold: normal taps measured on the HS611
+/// took 170 to 320 ms, and 300 ms turned some of them into holds.
 fn default_hold_ms() -> u32 {
-    300
+    500
 }
 
 fn default_double_tap_ms() -> u32 {

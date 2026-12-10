@@ -153,11 +153,13 @@ impl Default for PenConfig {
             smoothing: 0.0,
             sensitivity: 12.0,
             tip: Action::PenTip,
+            // The lower button is the one pressed most. As pen button 1 it is a middle click in
+            // Qt and GTK apps, which pastes the selection, so it gets the right click instead.
             lower: Action::PenButton {
-                button: PenButton::Primary,
+                button: PenButton::Secondary,
             },
             upper: Action::PenButton {
-                button: PenButton::Secondary,
+                button: PenButton::Primary,
             },
         }
     }
