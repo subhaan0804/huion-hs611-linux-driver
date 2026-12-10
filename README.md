@@ -128,6 +128,7 @@ A file with a mistake is reported with the exact setting at fault, and the previ
 | *Cannot open /dev/hidraw…* | Unplug the tablet and plug it in again, so the new permissions apply. |
 | *The kernel driver `…` is using the tablet* | A newer kernel bound `hid-uclogic` to the HS611. Blacklist that module for this tablet. |
 | Profiles do not switch with the app | This needs KDE Plasma. Elsewhere, switch with a key, the tray icon or `inkdeckctl`. |
+| In Chrome, VS Code, Teams or other Chromium/Electron apps the pen cannot click and the cursor looks wrong | KDE Plasma 6.3+ sends pen input only to apps that support tablets, and these do not yet on Wayland. Every tablet driver is affected. Add `KWIN_WAYLAND_EMULATE_TABLET=1` to `~/.config/environment.d/tablet.conf` and log in again, so KDE turns the pen into a mouse for such apps. |
 | You want the tablet back without Inkdeck | Settings → **Release the tablet**, or `inkdeckctl device release`. |
 
 ## Reporting a problem
