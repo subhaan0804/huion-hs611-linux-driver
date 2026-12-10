@@ -35,5 +35,10 @@ wayland-client.workspace = true
 wayland-protocols.workspace = true
 zbus.workspace = true
 
+[features]
+# Logs a summary of every pen stroke and flags strokes that look broken. For chasing input bugs
+# during development: `cargo run -p inkdeck-daemon --features pen-diagnostics`. Off in packages.
+pen-diagnostics = []
+
 [lints]
 workspace = true

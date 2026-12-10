@@ -46,6 +46,25 @@ A file with a mistake is reported with the exact setting at fault, and the previ
 * *Profiles do not follow the app*: needs KWin. Other desktops can still switch with a key, the tray or `inkdeckctl`.
 * A report for a bug: Diagnostics page, "Copy everything".
 
+## Reporting a problem
+
+Attach the driver's log from this boot to the issue:
+
+```
+journalctl --user -u inkdeck -b --no-pager > inkdeck.log
+```
+
+If that does not show the problem, record a detailed log while it happens, then start the service again:
+
+```
+systemctl --user stop inkdeck
+inkdeckd -v 2> inkdeck-debug.log     # make the problem happen, then press Ctrl+C
+systemctl --user start inkdeck
+```
+
+The driver logs only events such as the tablet connecting, a profile changing, or an error, never each pen movement,
+so logging costs nothing while you draw. The journal limits its own size.
+
 ## Performance
 
 Measured on the author's machine (8 cores, KDE Plasma) with the real recordings in `fixtures/`:

@@ -15,6 +15,7 @@ pub mod desktop;
 pub mod device;
 pub mod emit;
 pub mod link;
+#[cfg(feature = "pen-diagnostics")]
 pub mod penwatch;
 pub mod selection;
 pub mod server;

@@ -8,9 +8,11 @@ fmt:
 
 lint:
 	cargo clippy --workspace --all-targets -- -D warnings
+	cargo clippy -p inkdeck-daemon --all-targets --features pen-diagnostics -- -D warnings
 
 test:
 	cargo test --workspace
+	cargo test -p inkdeck-daemon --features pen-diagnostics penwatch
 
 run-gui:
 	cargo run -p inkdeck-gui

@@ -22,6 +22,7 @@ use rustix::io::Errno;
 use tracing::{info, warn};
 
 use crate::link::{Goal, Message, Sender, Shared};
+#[cfg(feature = "pen-diagnostics")]
 use crate::penwatch::PenWatch;
 use crate::stats::Stats;
 use crate::telemetry::Telemetry;
@@ -82,7 +83,9 @@ impl DeviceThread {
         let (device, shared) = (Arc::clone(&self.device), Arc::clone(&self.shared));
         Ok(Pump {
             driver: Driver::new(Arc::clone(&device), shared.profile.load_full()),
+            #[cfg(feature = "pen-diagnostics")]
             watch: PenWatch::new(&device, limits),
+            #[cfg(feature = "pen-diagnostics")]
             notes: Vec::new(),
             telemetry: Telemetry::new(device, Arc::clone(&shared), self.sender.clone()),
             sender: self.sender.clone(),
@@ -370,8 +373,10 @@ impl DeviceThread {
 /// Moves reports from the core driver to the virtual devices.
 struct Pump {
     driver: Driver,
-    /// Notices strokes that break while writing.
+    /// Notices strokes that break while writing. A development aid: it logs every stroke.
+    #[cfg(feature = "pen-diagnostics")]
     watch: PenWatch,
+    #[cfg(feature = "pen-diagnostics")]
     notes: Vec<String>,
     telemetry: Telemetry,
     sink: Box<dyn Sink>,
@@ -409,8 +414,11 @@ impl Pump {
             stats.writing.record(written - handled);
             self.log_stats(written);
         }
-        self.watch.report(now, &report, &mut self.notes);
-        self.log_notes();
+        #[cfg(feature = "pen-diagnostics")]
+        {
+            self.watch.report(now, &report, &mut self.notes);
+            self.log_notes();
+        }
         self.telemetry
             .report(data, &report, &self.out, self.driver.profile(), now);
         self.forward_requests();
@@ -453,11 +461,15 @@ impl Pump {
         let now = self.now();
         self.driver.tick(now, &mut self.out);
         self.flush()?;
-        self.watch.tick(now, &mut self.notes);
-        self.log_notes();
+        #[cfg(feature = "pen-diagnostics")]
+        {
+            self.watch.tick(now, &mut self.notes);
+            self.log_notes();
+        }
         Ok(())
     }
 
+    #[cfg(feature = "pen-diagnostics")]
     fn log_notes(&mut self) {
         for note in self.notes.drain(..) {
             info!(target: "pen", "{note}");
