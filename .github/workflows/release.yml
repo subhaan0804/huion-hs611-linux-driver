@@ -1,0 +1,47 @@
+name: Release
+
+# Push a tag like v0.1.0 to build the packages and publish a GitHub release with them.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    # The oldest supported base, so the binaries run on Ubuntu 22.04+, Debian 12+ and Fedora.
+    runs-on: ubuntu-22.04
+    env:
+      NFPM_VERSION: v2.43.0
+    steps:
+      - uses: actions/checkout@v4
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --release --locked --workspace --exclude inkdeck-gui
+      - run: cargo build --release --locked
+
+      - name: Packages
+        env:
+          HOMEPAGE: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          export VERSION
+          curl -sSfL "https://github.com/goreleaser/nfpm/releases/download/${NFPM_VERSION}/nfpm_${NFPM_VERSION#v}_Linux_x86_64.tar.gz" | tar -xz nfpm
+          mkdir -p out
+          ./nfpm package -f dist/nfpm.yaml -p deb -t out/
+          ./nfpm package -f dist/nfpm.yaml -p rpm -t out/
+          name="inkdeck-${VERSION}-x86_64-linux"
+          mkdir -p "$name"
+          cp target/release/{inkdeckd,inkdeck,inkdeckctl,inkdeck-probe} LICENSE README.md "$name/"
+          cp -r dist/70-inkdeck.rules dist/inkdeck-modules.conf dist/inkdeck.service dist/install-udev.sh \
+                dist/io.github.inkdeck.desktop dist/io.github.inkdeck.svg "$name/"
+          tar -czf "out/$name.tar.gz" "$name"
+          (cd out && sha256sum * > SHA256SUMS)
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/* --title "$GITHUB_REF_NAME" --generate-notes

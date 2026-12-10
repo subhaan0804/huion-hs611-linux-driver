@@ -3,8 +3,9 @@
 A Linux driver and settings app for the Huion HS611 graphics tablet. Every side key, the touch strip
 and both pen buttons can be given any action, with profiles that follow the focused app.
 
-**Status: the report formats were confirmed against recordings of a real HS611 (`fixtures/`), and the
-driver is tested by replaying them. The driver has not yet run live, so uinput, KWin and the tray are untested.**
+Works on Wayland and X11. Tested daily on KDE Plasma (Wayland) with a real HS611 since December 2026. Its tests
+replay recordings of the tablet (`fixtures/`). How it compares with other Linux drivers for the HS611:
+[docs/comparison.md](docs/comparison.md).
 
 ## What is here
 
@@ -22,11 +23,19 @@ toggled), and **gestures** (tap, hold and double tap on one key).
 
 ## Install
 
-```
-sudo dist/install-udev.sh     # permissions for the tablet and uinput, once; then replug the tablet
-cd dist && makepkg -si        # builds and installs the package
-systemctl --user enable --now inkdeck.service
-```
+Download the package for your system from the Releases page, then:
+
+| System | Install |
+|---|---|
+| Ubuntu 22.04+, Debian 12+, Mint, Pop!_OS | `sudo apt install ./inkdeck_*_amd64.deb` |
+| Fedora, openSUSE | `sudo dnf install ./inkdeck-*.x86_64.rpm` |
+| Arch, CachyOS, Manjaro, EndeavourOS | `paru -S inkdeck` (or `yay -S inkdeck`) |
+
+The driver then starts by itself at every login. To start it right away: `systemctl --user start inkdeck`.
+Open **Inkdeck** from the app menu to change what the keys, strip and pen buttons do.
+
+From source: `cd dist && makepkg -si` on Arch, or `cargo build --release` and copy the files as the
+PKGBUILD does.
 
 Profiles live in `~/.config/inkdeck/`. They are plain TOML, and edits apply as soon as the file is saved.
 A file with a mistake is reported with the exact setting at fault, and the previous version stays in use.

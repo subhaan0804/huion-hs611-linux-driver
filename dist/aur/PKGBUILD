@@ -1,0 +1,45 @@
+# Maintainer: Subhaan Shaikh
+# The AUR package. Builds a tagged release from GitHub; dist/PKGBUILD builds the local checkout instead.
+pkgname=inkdeck
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Driver and settings app for the Huion HS611 tablet (pen, express keys, touch strip, media keys)"
+arch=('x86_64')
+url="https://github.com/GITHUB_USER/huion-hs611-linux-driver"
+license=('MIT')
+depends=('gcc-libs' 'glibc' 'libglvnd' 'libxkbcommon' 'systemd-libs' 'wayland')
+makedepends=('cargo')
+optdepends=('kwin: profiles that follow the focused app, and monitor mapping')
+install=inkdeck.install
+options=('!lto')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+    cd "huion-hs611-linux-driver-$pkgver"
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+    cd "huion-hs611-linux-driver-$pkgver"
+    CARGO_TARGET_DIR=target cargo build --frozen --release
+}
+
+check() {
+    cd "huion-hs611-linux-driver-$pkgver"
+    CARGO_TARGET_DIR=target cargo test --frozen --release --workspace --exclude inkdeck-gui
+}
+
+package() {
+    cd "huion-hs611-linux-driver-$pkgver"
+    local bin
+    for bin in inkdeck inkdeckd inkdeckctl inkdeck-probe; do
+        install -Dm755 "target/release/$bin" "$pkgdir/usr/bin/$bin"
+    done
+    install -Dm644 dist/70-inkdeck.rules "$pkgdir/usr/lib/udev/rules.d/70-inkdeck.rules"
+    install -Dm644 dist/inkdeck-modules.conf "$pkgdir/usr/lib/modules-load.d/inkdeck.conf"
+    install -Dm644 dist/inkdeck.service "$pkgdir/usr/lib/systemd/user/inkdeck.service"
+    install -Dm644 dist/io.github.inkdeck.desktop "$pkgdir/usr/share/applications/io.github.inkdeck.desktop"
+    install -Dm644 dist/io.github.inkdeck.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.inkdeck.svg"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

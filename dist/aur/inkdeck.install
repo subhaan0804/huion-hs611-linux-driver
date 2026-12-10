@@ -1,0 +1,16 @@
+post_install() {
+    modprobe uinput 2>/dev/null
+    udevadm trigger --action=change --subsystem-match=misc --sysname-match=uinput 2>/dev/null
+    udevadm trigger --action=change --subsystem-match=hidraw 2>/dev/null
+    udevadm trigger --action=change --subsystem-match=usb --attr-match=idVendor=256c 2>/dev/null
+    systemctl --global enable inkdeck.service >/dev/null 2>&1
+    echo "Inkdeck starts by itself at your next login. To start it now: systemctl --user start inkdeck"
+}
+
+post_upgrade() {
+    echo "Restart the driver to use the new version: systemctl --user restart inkdeck"
+}
+
+pre_remove() {
+    systemctl --global disable inkdeck.service >/dev/null 2>&1
+}

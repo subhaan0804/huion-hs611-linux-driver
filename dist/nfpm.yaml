@@ -1,0 +1,61 @@
+# Builds the .deb and .rpm packages from a release build:
+#   cargo build --release --locked
+#   VERSION=0.1.0 nfpm package -f dist/nfpm.yaml -p deb   (or -p rpm)
+name: inkdeck
+arch: amd64
+platform: linux
+version: ${VERSION}
+release: 1
+section: utils
+priority: optional
+maintainer: Subhaan Shaikh
+description: |
+  Linux driver and settings app for the Huion HS611 graphics tablet.
+  Pen with pressure and tilt, all ten express keys, the touch strip and the
+  eight media keys, with per-app profiles. Works on Wayland and X11.
+homepage: ${HOMEPAGE}
+license: MIT
+
+overrides:
+  deb:
+    depends:
+      - libudev1
+      - libxkbcommon0
+      - libwayland-client0
+      - libegl1
+  rpm:
+    depends:
+      - systemd-libs
+      - libxkbcommon
+      - libwayland-client
+      - libglvnd-egl
+
+contents:
+  - src: target/release/inkdeckd
+    dst: /usr/bin/inkdeckd
+    file_info: { mode: 0755 }
+  - src: target/release/inkdeck
+    dst: /usr/bin/inkdeck
+    file_info: { mode: 0755 }
+  - src: target/release/inkdeckctl
+    dst: /usr/bin/inkdeckctl
+    file_info: { mode: 0755 }
+  - src: target/release/inkdeck-probe
+    dst: /usr/bin/inkdeck-probe
+    file_info: { mode: 0755 }
+  - src: dist/70-inkdeck.rules
+    dst: /usr/lib/udev/rules.d/70-inkdeck.rules
+  - src: dist/inkdeck-modules.conf
+    dst: /usr/lib/modules-load.d/inkdeck.conf
+  - src: dist/inkdeck.service
+    dst: /usr/lib/systemd/user/inkdeck.service
+  - src: dist/io.github.inkdeck.desktop
+    dst: /usr/share/applications/io.github.inkdeck.desktop
+  - src: dist/io.github.inkdeck.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/io.github.inkdeck.svg
+  - src: LICENSE
+    dst: /usr/share/doc/inkdeck/LICENSE
+
+scripts:
+  postinstall: dist/postinstall.sh
+  preremove: dist/preremove.sh
