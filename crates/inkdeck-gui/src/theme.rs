@@ -86,6 +86,10 @@ pub fn install(ctx: &egui::Context) {
 }
 
 fn visuals(mut visuals: Visuals, palette: &Palette) -> Visuals {
+    // Without binning every glyph sits on whole pixels, so each letter looks the same everywhere
+    // and text is as crisp as in native apps. With it, the same letter is drawn at four
+    // fractional offsets, which reads as uneven, slightly blurry text at this size.
+    visuals.text_options.subpixel_binning = false;
     visuals.panel_fill = palette.background;
     visuals.window_fill = palette.surface;
     // Text boxes, which would otherwise be invisible on the light cards.
