@@ -35,6 +35,11 @@ Pen, byte 1 as flags: `0x80` in range, `0x01` tip, `0x02` lower button, `0x04` u
 `0x80`, `0x81`, `0x82`, `0x83`, `0x84`, `0x85`. X is bytes 2 and 3 (and 8 as the high byte), Y is bytes 4 and 5
 (and 9), pressure is bytes 6 and 7, tilt X and Y are bytes 10 and 11 as signed values. Byte 8 and 9 were always `0`.
 
+With the pen hovering near the touch strip, the tablet sometimes sends a pen report (flags `0x80`) whose
+bytes 2 to 9 are the strip's `01 01 00 <position> 00 00 00 00` instead of coordinates, e.g.
+`08 80 01 01 00 08 00 00 00 00 1e 05` (recorded 2026-12-10, 3 in about 5700 pen reports). Read as a pen it puts the cursor
+in the top-left corner, so the parser drops it.
+
 The pen reports about 250 times a second, and sends a report when it leaves range, so the daemon's 100 ms
 timeout is only a backstop. Pressure reached 7683 of 8191, tilt reached about ±60.
 

@@ -46,6 +46,7 @@ pub fn parse_report(spec: &ProtocolSpec, data: &[u8]) -> Report {
         // A sub-report this description does not know about. Read as a pen, it would move the
         // cursor or end a stroke.
         flags if flags & !spec.pen_flags() != 0 => Report::Unknown,
+        _ if is_strip_echo(r) => Report::Unknown,
         flags => {
             let tilt_y = r[11] as i8;
             Report::Pen(PenSample {
@@ -65,6 +66,15 @@ pub fn parse_report(spec: &ProtocolSpec, data: &[u8]) -> Report {
             })
         }
     }
+}
+
+/// With the pen hovering near the touch strip, the HS611 sometimes sends a pen report whose fields
+/// hold the strip's bytes (`01 01 00 <position>`) instead of coordinates. Read as a pen, it moves the
+/// cursor to the top-left corner, and the pen times out of range 100 ms later. Recorded live on
+/// 2026-12-10: `08 80 01 01 00 08 00 00 00 00 1e 05`. A real pen at exactly X 257 with Y a whole
+/// multiple of 256 and no pressure is so unlikely that dropping it, a single hover report, costs nothing.
+fn is_strip_echo(r: &[u8; 12]) -> bool {
+    matches!(r[2..10], [0x01, 0x01, 0x00, position, 0, 0, 0, 0] if position <= 8)
 }
 
 /// Limits the tablet reports about itself.
@@ -186,6 +196,22 @@ mod tests {
             let r = [0x08, kind, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0];
             assert!(matches!(parse(&r), Report::Pen(_)), "{kind:#x}");
         }
+    }
+
+    #[test]
+    fn strip_bytes_in_a_pen_report_are_ignored() {
+        // Recorded live: the pen hovering near the strip.
+        for r in [
+            [0x08, 0x80, 1, 1, 0, 8, 0, 0, 0, 0, 0x1e, 0x05],
+            [0x08, 0x80, 1, 1, 0, 0, 0, 0, 0, 0, 0x1e, 0x05],
+        ] {
+            assert_eq!(parse(&r), Report::Unknown, "{r:02x?}");
+        }
+        // The same corner with pressure, or a position the strip cannot have, is still the pen.
+        let pressed = [0x08, 0x81, 1, 1, 0, 8, 0x10, 0, 0, 0, 0, 0];
+        assert!(matches!(parse(&pressed), Report::Pen(_)));
+        let off_strip = [0x08, 0x80, 1, 1, 0, 9, 0, 0, 0, 0, 0, 0];
+        assert!(matches!(parse(&off_strip), Report::Pen(_)));
     }
 
     #[test]
