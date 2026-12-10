@@ -5,6 +5,7 @@
 [![CI](https://github.com/subhaan0804/huion-hs611-linux-driver/actions/workflows/ci.yml/badge.svg)](https://github.com/subhaan0804/huion-hs611-linux-driver/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/subhaan0804/huion-hs611-linux-driver?include_prereleases&sort=semver)](https://github.com/subhaan0804/huion-hs611-linux-driver/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/subhaan0804)
 
 ![Rust](https://img.shields.io/badge/Rust-000000?style=for-the-badge&logo=rust&logoColor=white)
 ![egui](https://img.shields.io/badge/egui-1E6FB8?style=for-the-badge&logo=rust&logoColor=white)
@@ -32,6 +33,7 @@ This is an independent project. It is not made or endorsed by Huion.
 - [Uninstall](#uninstall)
 - [Performance](#performance)
 - [Development](#development)
+- [Support](#support)
 - [License](#license)
 
 ## Features
@@ -199,6 +201,11 @@ cargo run -p inkdeck-daemon -- --replay fixtures/keys.bin --dry-run --repeat --c
 
 The tablet's report format is documented in [docs/protocol.md](docs/protocol.md).
 Releases are built by GitHub Actions when a `v*` tag is pushed.
+
+## Support
+
+Inkdeck is free and built in spare time. If it helps you, you can
+[buy me a coffee](https://buymeacoffee.com/subhaan0804). Bug reports and pull requests are just as welcome.
 
 ## License
 
