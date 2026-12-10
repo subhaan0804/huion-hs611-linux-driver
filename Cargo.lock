@@ -1765,6 +1765,7 @@ dependencies = [
  "inkdeck-hw",
  "inkdeck-ipc",
  "tempfile",
+ "winit",
 ]
 
 [[package]]

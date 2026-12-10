@@ -29,6 +29,7 @@ fn main() -> Result<()> {
             .with_inner_size([1080.0, 720.0])
             .with_min_inner_size([860.0, 520.0]),
         renderer: eframe::Renderer::Glow,
+        event_loop_builder: Some(Box::new(prefer_xwayland)),
         ..Default::default()
     };
     let start = move |context: &eframe::CreationContext<'_>| {
@@ -40,4 +41,15 @@ fn main() -> Result<()> {
     };
     eframe::run_native("Inkdeck", options, Box::new(start))
         .map_err(|error| anyhow!("cannot open the window: {error}"))
+}
+
+/// winit has no Wayland tablet support, and KDE 6.3+ no longer turns pen
+/// input into pointer events for such apps, so on native Wayland the pen
+/// could not click in this window. XWayland does that translation, so use
+/// it when an X display exists. `INKDECK_WAYLAND=1` keeps native Wayland.
+fn prefer_xwayland(builder: &mut eframe::EventLoopBuilder<eframe::UserEvent>) {
+    use winit::platform::x11::EventLoopBuilderExtX11;
+    if std::env::var_os("DISPLAY").is_some() && std::env::var_os("INKDECK_WAYLAND").is_none() {
+        builder.with_x11();
+    }
 }
