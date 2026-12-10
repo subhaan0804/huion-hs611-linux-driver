@@ -1,115 +1,205 @@
 # Inkdeck
 
-A Linux driver and settings app for the Huion HS611 graphics tablet. Every side key, the touch strip
-and both pen buttons can be given any action, with profiles that follow the focused app.
+**A Linux driver and settings app for the Huion HS611 graphics tablet.**
 
-Works on Wayland and X11. Tested daily on KDE Plasma (Wayland) with a real HS611 since December 2026. Its tests
-replay recordings of the tablet (`fixtures/`). How it compares with other Linux drivers for the HS611:
-[docs/comparison.md](docs/comparison.md).
+[![CI](https://github.com/subhaan0804/huion-hs611-linux-driver/actions/workflows/ci.yml/badge.svg)](https://github.com/subhaan0804/huion-hs611-linux-driver/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/subhaan0804/huion-hs611-linux-driver?include_prereleases&sort=semver)](https://github.com/subhaan0804/huion-hs611-linux-driver/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## What is here
+![Rust](https://img.shields.io/badge/Rust-000000?style=for-the-badge&logo=rust&logoColor=white)
+![egui](https://img.shields.io/badge/egui-1E6FB8?style=for-the-badge&logo=rust&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)
+![Wayland](https://img.shields.io/badge/Wayland-FFBC00?style=for-the-badge&logo=wayland&logoColor=black)
+![KDE Plasma](https://img.shields.io/badge/KDE_Plasma-1D99F3?style=for-the-badge&logo=kde&logoColor=white)
+![systemd](https://img.shields.io/badge/systemd-30D475?style=for-the-badge&logo=systemd&logoColor=black)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
 
-| Program | What it does |
-|---|---|
-| `inkdeckd` | The driver. Reads the tablet and writes to virtual input devices. Runs as a user service. |
-| `inkdeck` | The settings app. Only a client of the driver: closing it changes nothing. |
-| `inkdeckctl` | Command line: `status`, `profile list/show/activate/export/import/delete`, `set <path> <value>`, `monitor`, `device reconnect/release`. |
-| `inkdeck-probe` | Finds out how the tablet reports its controls, and records the fixtures. |
+Every control on the HS611 works and can be changed: the pen with pressure and tilt, both pen buttons,
+the ten express keys, the touch strip and the eight media keys. Works on Wayland and X11. Tested daily with a
+real HS611 on KDE Plasma (Wayland).
 
-What a control can do: key combinations (held or tapped), mouse buttons and double click, scrolling,
-media keys, macros, running a program, pen buttons, eraser, precision mode, mouse mode, next monitor,
-profile switching, touch strip functions, **layers** (a second set of actions while a key is held or
-toggled), and **gestures** (tap, hold and double tap on one key).
+This is an independent project. It is not made or endorsed by Huion.
+
+## Contents
+
+- [Features](#features)
+- [How it compares](#how-it-compares)
+- [Install](#install)
+- [Default controls](#default-controls)
+- [Using the settings app](#using-the-settings-app)
+- [Troubleshooting](#troubleshooting)
+- [Reporting a problem](#reporting-a-problem)
+- [Uninstall](#uninstall)
+- [Performance](#performance)
+- [Development](#development)
+- [License](#license)
+
+## Features
+
+- **All 30 controls**: pen tip, two pen buttons, ten express keys, the touch strip and eight media keys.
+- **Pressure and tilt**, with an adjustable pressure curve and smoothing.
+- **Any action on any control**: keyboard shortcuts, mouse buttons, scrolling, media keys, eraser, and more.
+- **Touch strip functions** such as scroll, zoom and brush size, switched with a key.
+- **Per-app profiles** that switch when you focus Krita, a browser or a notes app (KDE Plasma).
+- **Screen mapping**: whole desktop, one monitor or part of one, rotation, and matching the screen's shape.
+- **Simple by default**: the settings app shows only common options. Layers, tap/hold gestures, macros and
+  running programs are one switch away.
+- **Light on resources**: one native binary, about 9 MB of memory, no runtime to install.
+
+## How it compares
+
+Tested on the same HS611 in December 2026. Details in [docs/comparison.md](docs/comparison.md).
+
+| | Kernel driver | DIGImend | OpenTabletDriver | Huion's Linux driver | **Inkdeck** |
+|---|---|---|---|---|---|
+| Recognises the HS611 | No | Yes | Yes | Listed | **Yes** |
+| Installs on current kernels | – | No (fails to build on 6.15+) | Yes | Yes | **Yes** |
+| Pen, pressure, tilt | – | Not tested | Yes | Not tested | **Yes** |
+| Express keys | – | – | Yes | Not tested | **Yes** |
+| Touch strip | – | – | Misread as keys 9 and 10 | Not tested | **Yes** |
+| Remap media keys | – | – | No | Not tested | **Yes** |
+| Wayland | – | – | Yes | No (needs X11) | **Yes** |
 
 ## Install
 
-Download the package for your system from the Releases page, then:
+Download the package for your system from the
+[Releases](https://github.com/subhaan0804/huion-hs611-linux-driver/releases) page.
 
-| System | Install |
+| System | Command |
 |---|---|
-| Ubuntu 22.04+, Debian 12+, Mint, Pop!_OS | `sudo apt install ./inkdeck_*_amd64.deb` |
+| Ubuntu 22.04+, Debian 12+, Linux Mint, Pop!_OS | `sudo apt install ./inkdeck_*_amd64.deb` |
 | Fedora, openSUSE | `sudo dnf install ./inkdeck-*.x86_64.rpm` |
-| Arch, CachyOS, Manjaro, EndeavourOS | `paru -S inkdeck` (or `yay -S inkdeck`) |
+| Arch, CachyOS, Manjaro, EndeavourOS | `paru -S inkdeck` or `yay -S inkdeck` |
 
-The driver then starts by itself at every login. To start it right away: `systemctl --user start inkdeck`.
-Open **Inkdeck** from the app menu to change what the keys, strip and pen buttons do.
+The driver starts by itself at every login. To start it now without logging out:
 
-From source: `cd dist && makepkg -si` on Arch, or `cargo build --release` and copy the files as the
-PKGBUILD does.
-
-Profiles live in `~/.config/inkdeck/`. They are plain TOML, and edits apply as soon as the file is saved.
-A file with a mistake is reported with the exact setting at fault, and the previous version stays in use.
-
-## Safety
-
-* While the driver uses the tablet, the pen works only through the driver. If the driver is killed
-  without a chance to clean up, **unplug the tablet and plug it in again.**
-* Releasing the tablet (Settings, or `inkdeckctl device release`) gives it back to the system.
-* Nothing in the tests touches the tablet, uinput or the desktop.
-
-## Troubleshooting
-
-* *Cannot open /dev/hidraw…*: the udev rule is not installed, or the tablet was not replugged after.
-* *The kernel driver `…` is using the tablet*: a future kernel may bind `hid-uclogic` to this ID.
-  The driver refuses to run in that case. Blacklist the ID for that module.
-* *Profiles do not follow the app*: needs KWin. Other desktops can still switch with a key, the tray or `inkdeckctl`.
-* A report for a bug: Diagnostics page, "Copy everything".
-
-## Reporting a problem
-
-Attach the driver's log from this boot to the issue:
-
-```
-journalctl --user -u inkdeck -b --no-pager > inkdeck.log
-```
-
-If that does not show the problem, record a detailed log while it happens, then start the service again:
-
-```
-systemctl --user stop inkdeck
-inkdeckd -v 2> inkdeck-debug.log     # make the problem happen, then press Ctrl+C
+```sh
 systemctl --user start inkdeck
 ```
 
-The driver logs only events such as the tablet connecting, a profile changing, or an error, never each pen movement,
-so logging costs nothing while you draw. The journal limits its own size.
+Then open **Inkdeck** from the app menu to change what the controls do.
+
+## Default controls
+
+Out of the box, the express and media keys do what they do on the tablet without a driver.
+
+| Control | Default action |
+|---|---|
+| Express key 1 | `B` (brush) |
+| Express keys 2 and 3 | `]` and `[` (brush size) |
+| Express keys 4 and 5 | `Ctrl` + `+` and `Ctrl` + `-` (zoom) |
+| Express key 6 | `Space` (pan) |
+| Express key 7 | `F6` |
+| Express key 8 | `Ctrl` + `Shift` + `Alt` + `N` (new layer) |
+| Express key 9 | `Ctrl` + `Alt` + `Z` (step back) |
+| Express key 10 | Tap: `Ctrl` + `S` (save). Hold: next touch strip function |
+| Media keys 1 to 6 | Mute, volume down, volume up, previous, play/pause, next |
+| Media keys 7 and 8 | `Meta` + `Tab`, `Meta` + `D` |
+| Touch strip | Scroll. Holding key 10 switches to zoom, then brush size |
+| Lower pen button | Right click |
+| Upper pen button | Middle click |
+
+## Using the settings app
+
+| Page | What it is for |
+|---|---|
+| Tablet | Click any key or the strip on the drawing to change what it does. Keys light up when pressed. |
+| Pen | Pressure curve, smoothing, tilt, pen buttons, and a canvas to try them. |
+| Mapping | Which screen the tablet covers, which part of the tablet is used, and rotation. |
+| Settings | Theme, tray icon, notifications, and **Show advanced options**. |
+| Profiles | *(advanced)* Several sets of settings, and which app uses which. |
+| Diagnostics | *(advanced)* Live values and raw reports from the tablet. |
+
+Changes are tried out on the tablet at once and kept when you press **Save**.
+
+Settings are stored as plain TOML in `~/.config/inkdeck/`. Edits to these files apply when the file is saved.
+A file with a mistake is reported with the exact setting at fault, and the previous version stays in use.
+
+`inkdeckctl` does the same from a terminal: `inkdeckctl status`, `inkdeckctl profile list`,
+`inkdeckctl set <path> <value>`, `inkdeckctl device release`.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| The pen does nothing after the driver crashed | Unplug the tablet and plug it in again. |
+| *Cannot open /dev/hidraw…* | Unplug the tablet and plug it in again, so the new permissions apply. |
+| *The kernel driver `…` is using the tablet* | A newer kernel bound `hid-uclogic` to the HS611. Blacklist that module for this tablet. |
+| Profiles do not switch with the app | This needs KDE Plasma. Elsewhere, switch with a key, the tray icon or `inkdeckctl`. |
+| You want the tablet back without Inkdeck | Settings → **Release the tablet**, or `inkdeckctl device release`. |
+
+## Reporting a problem
+
+[Open an issue](https://github.com/subhaan0804/huion-hs611-linux-driver/issues) and attach the driver's log from
+this boot:
+
+```sh
+journalctl --user -u inkdeck -b --no-pager > inkdeck.log
+```
+
+If the problem does not show there, record a detailed log while it happens:
+
+```sh
+systemctl --user stop inkdeck
+inkdeckd -v 2> inkdeck-debug.log    # make the problem happen, then press Ctrl+C
+systemctl --user start inkdeck
+```
+
+The driver logs events such as the tablet connecting, a profile changing or an error, never each pen movement,
+so logging costs nothing while you draw.
+
+## Uninstall
+
+| System | Command |
+|---|---|
+| Ubuntu, Debian | `sudo apt remove inkdeck` |
+| Fedora, openSUSE | `sudo dnf remove inkdeck` |
+| Arch and derivatives | `sudo pacman -R inkdeck` |
+
+Your settings stay in `~/.config/inkdeck/`. Delete that folder to remove them too.
 
 ## Performance
 
-Measured on the author's machine (8 cores, KDE Plasma) with the real recordings in `fixtures/`:
+Measured with recordings of a real HS611 on an 8-core machine running KDE Plasma:
 
-| What | Result |
+| Measurement | Result |
 |---|---|
-| Core driver and translation, per report | 0.1 us on average, 1 us at the 99.9th percentile |
-| Reading a report to having its output ready (dry run) | 3.8 us on average, 33 us at the 99th percentile |
-| Waking up for a report, idle machine | 66 us median, 131 us at the 99th percentile |
-| Waking up for a report, all 8 cores busy | 66 us median, 524 us at the 99th percentile |
-| CPU while the pen is in use | about 0.2% of one core |
-| CPU and wake-ups while idle | none from the device thread |
-| Memory | 9 MB resident, of which 1.2 MB is private |
+| Processing one report | 0.1 µs on average |
+| From reading a report to its output being ready | 3.8 µs on average, 33 µs at the 99th percentile |
+| Wake-up delay, idle machine | 66 µs median |
+| Wake-up delay, all cores busy | 66 µs median, 524 µs at the 99th percentile |
+| CPU while drawing | about 0.2% of one core |
+| CPU while idle | none |
+| Memory | 9 MB |
 
-The tablet itself reports every 4 ms, so the driver adds well under 1% to it. Run `inkdeckd --stats` to
-measure the whole path on a live tablet: it logs the time from reading each report to having written the output
-(`--replay FILE --dry-run --stats` also logs how late each wake-up was). `cargo test --release -p inkdeck-daemon
---test bench -- --ignored --nocapture` repeats the per-report benchmark.
-
-Two things were tried and not done. The kernel input write is two system calls and an empty `read` follows each
-report, which together cost about 0.2 us, so changing them is not worth the risk. Real-time scheduling would
-cut the busy-machine tail from 524 us to well below that, but this system has no real-time CPU reserve (a bug could
-freeze it), and it would need `unsafe` code.
+The tablet sends a report every 4 ms, so the driver adds well under 1% to that.
+`inkdeckd --stats` measures it on your own machine.
 
 ## Development
 
-```
-make check                  # format, lint, tests
-cargo run -p inkdeck-gui    # the settings app (needs the driver running)
+```sh
+make check                    # format, lint and tests
+cargo run -p inkdeck-gui      # the settings app (needs the driver running)
 cargo run -p inkdeck-daemon -- --replay fixtures/keys.bin --dry-run --repeat --config /tmp/cfg --socket /tmp/s
 ```
 
 `--dry-run` plays a recording through the real code and logs the output without creating devices.
 `INKDECK_SCREENSHOTS=dir cargo test -p inkdeck-gui --test app screenshots` saves a picture of every page.
+`--features pen-diagnostics` builds a driver that logs a summary of every pen stroke, for chasing input bugs.
 
-Layout: `inkdeck-core` has no I/O and holds all behaviour (protocol, profiles, pen pipeline, actions).
-`inkdeck-hw` talks to the tablet, `inkdeck-daemon` runs three kinds of thread (device, control, desktop),
-`inkdeck-ipc` is the line-based JSON protocol between the daemon and its clients.
-The device thread never waits for another thread and does not allocate while drawing.
+| Crate | Role |
+|---|---|
+| `inkdeck-core` | All behaviour, with no I/O: protocol, profiles, pen pipeline, actions |
+| `inkdeck-hw` | Access to the tablet over hidraw and USB |
+| `inkdeck-daemon` | The driver, `inkdeckd`: device, control and desktop threads |
+| `inkdeck-ipc` | The JSON protocol between the driver and its clients |
+| `inkdeck-gui` | The settings app, `inkdeck` |
+| `inkdeck-cli` | The command line tool, `inkdeckctl` |
+| `inkdeck-probe` | Records how a tablet reports its controls |
+
+The tablet's report format is documented in [docs/protocol.md](docs/protocol.md).
+Releases are built by GitHub Actions when a `v*` tag is pushed.
+
+## License
+
+[MIT](LICENSE)
