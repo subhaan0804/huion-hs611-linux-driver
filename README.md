@@ -7,13 +7,9 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/subhaan0804)
 
-![Rust](https://img.shields.io/badge/Rust-000000?style=for-the-badge&logo=rust&logoColor=white)
-![egui](https://img.shields.io/badge/egui-1E6FB8?style=for-the-badge&logo=rust&logoColor=white)
-![Linux](https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)
-![Wayland](https://img.shields.io/badge/Wayland-FFBC00?style=for-the-badge&logo=wayland&logoColor=black)
-![KDE Plasma](https://img.shields.io/badge/KDE_Plasma-1D99F3?style=for-the-badge&logo=kde&logoColor=white)
-![systemd](https://img.shields.io/badge/systemd-30D475?style=for-the-badge&logo=systemd&logoColor=black)
-![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
+![Rust](https://img.shields.io/badge/Rust-18181B?style=flat&logo=rust&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-18181B?style=flat&logo=linux&logoColor=FCC624)
+![Wayland](https://img.shields.io/badge/Wayland-18181B?style=flat&logo=wayland&logoColor=FFBC00)
 
 Every control on the HS611 works and can be changed: the pen with pressure and tilt, both pen buttons,
 the ten express keys, the touch strip and the eight media keys. Works on Wayland and X11. Tested daily with a
@@ -33,8 +29,8 @@ This is an independent project. It is not made or endorsed by Huion.
 - [Uninstall](#uninstall)
 - [Performance](#performance)
 - [Development](#development)
-- [Support](#support)
 - [License](#license)
+- [Support](#support)
 
 ## Features
 
@@ -203,11 +199,16 @@ cargo run -p inkdeck-daemon -- --replay fixtures/keys.bin --dry-run --repeat --c
 The tablet's report format is documented in [docs/protocol.md](docs/protocol.md).
 Releases are built by GitHub Actions when a `v*` tag is pushed.
 
-## Support
-
-Inkdeck is free and built in spare time. If it helps you, you can
-[buy me a coffee](https://buymeacoffee.com/subhaan0804). Bug reports and pull requests are just as welcome.
-
 ## License
 
 [MIT](LICENSE)
+
+## Support
+
+Inkdeck is free and built in spare time. Bug reports and pull requests are always welcome, and if the driver helps you out, you can support the project below:
+
+<p align="center">
+  <a href="https://buymeacoffee.com/subhaan0804">
+    <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="42" />
+  </a>
+</p>
