@@ -251,7 +251,8 @@ Releases are built by GitHub Actions when a `v*` tag is pushed.
 [![License: MIT](https://shieldcn.dev/github/license/subhaan0804/huion-hs611-linux-driver.svg?logo=lu:Scale)](LICENSE)
 
 Inkdeck is released under the [MIT License](LICENSE). You can use, change and share it, including in commercial work,
-as long as you keep the copyright notice.
+as long as you keep the copyright notice. The settings app includes the Fira Sans font, under the
+[SIL Open Font License](crates/inkdeck-gui/fonts/OFL.txt).
 
 ## Support
 
