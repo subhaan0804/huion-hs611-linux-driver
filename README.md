@@ -262,3 +262,12 @@ Inkdeck is free and built in spare time. Bug reports and pull requests are alway
     <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="42" />
   </a>
 </p>
+
+## Star History
+
+<a href="https://www.star-history.com/#subhaan0804/huion-hs611-linux-driver&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=subhaan0804/huion-hs611-linux-driver&type=Date&theme=dark" />
+    <img src="https://api.star-history.com/svg?repos=subhaan0804/huion-hs611-linux-driver&type=Date" alt="Star history of this repository" />
+  </picture>
+</a>
