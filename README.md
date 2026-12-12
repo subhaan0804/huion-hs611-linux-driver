@@ -13,7 +13,7 @@ Pen with pressure and tilt, ten express keys, the touch strip and eight media ke
 [![Built with Rust](https://shieldcn.dev/badge/built_with-Rust.svg?logo=rust)](#development)
 [![Sponsor](https://shieldcn.dev/badge/sponsor-Buy_Me_a_Coffee.svg?logo=buymeacoffee)](https://buymeacoffee.com/subhaan0804)
 
-[**Install**](#install) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Default controls](#default-controls) &nbsp;·&nbsp; [Troubleshooting](#troubleshooting) &nbsp;·&nbsp; [Report a bug](https://github.com/subhaan0804/huion-hs611-linux-driver/issues)
+[**Install**](#install) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Performance](#performance) &nbsp;·&nbsp; [Default controls](#default-controls) &nbsp;·&nbsp; [Troubleshooting](#troubleshooting) &nbsp;·&nbsp; [Report a bug](https://github.com/subhaan0804/huion-hs611-linux-driver/issues)
 
 <img src="docs/screenshots/tablet.png" width="860" alt="The Tablet page: express keys and their actions, with the options for key 4 open" />
 
@@ -58,6 +58,23 @@ Tested on the same HS611 in December 2026. Details in [docs/comparison.md](docs/
 | Touch strip | – | – | Misread as keys 9 and 10 | Not tested | **Yes** |
 | Remap media keys | – | – | No | Not tested | **Yes** |
 | Wayland | – | – | Yes | No (needs X11) | **Yes** |
+
+## Performance
+
+Measured with recordings of a real HS611 on an 8-core machine running KDE Plasma:
+
+| Measurement | Result |
+|---|---|
+| Processing one report | 0.1 µs on average |
+| From reading a report to its output being ready | 3.8 µs on average, 33 µs at the 99th percentile |
+| Wake-up delay, idle machine | 66 µs median |
+| Wake-up delay, all cores busy | 66 µs median, 524 µs at the 99th percentile |
+| CPU while drawing | about 0.2% of one core |
+| CPU while idle | none |
+| Memory | 9 MB |
+
+The tablet sends a report every 4 ms, so the driver adds well under 1% to that.
+`inkdeckd --stats` measures it on your own machine.
 
 ## Install
 
@@ -197,23 +214,6 @@ sudo rm /usr/bin/{inkdeck,inkdeckd,inkdeckctl,inkdeck-probe} \
 </details>
 
 Your settings stay in `~/.config/inkdeck/`. Delete that folder to remove them too.
-
-## Performance
-
-Measured with recordings of a real HS611 on an 8-core machine running KDE Plasma:
-
-| Measurement | Result |
-|---|---|
-| Processing one report | 0.1 µs on average |
-| From reading a report to its output being ready | 3.8 µs on average, 33 µs at the 99th percentile |
-| Wake-up delay, idle machine | 66 µs median |
-| Wake-up delay, all cores busy | 66 µs median, 524 µs at the 99th percentile |
-| CPU while drawing | about 0.2% of one core |
-| CPU while idle | none |
-| Memory | 9 MB |
-
-The tablet sends a report every 4 ms, so the driver adds well under 1% to that.
-`inkdeckd --stats` measures it on your own machine.
 
 ## Development
 
