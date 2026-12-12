@@ -270,7 +270,7 @@ Inkdeck is free and built in spare time. Bug reports and pull requests are alway
 
 <p align="center">
   <a href="https://buymeacoffee.com/subhaan0804">
-    <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="42" />
+    <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="60" />
   </a>
 </p>
 
