@@ -29,10 +29,26 @@ pub fn show(ui: &mut Ui, model: &mut Model) {
         profile.area.rotation,
         profile.area.lock_aspect,
     );
-    card(ui, "Screen", |ui| screens(ui, profile, &outputs));
-    card(ui, "Tablet area", |ui| {
-        tablet_area(ui, profile, surface, &outputs)
-    });
+    if ui.available_width() >= 1200.0 {
+        let height = (ui.available_height() - 210.0).clamp(TABLET_HEIGHT, 460.0);
+        ui.columns(2, |columns| {
+            let [left, right] = columns else { return };
+            // The other card has more rows of controls; this makes the two end level.
+            card(left, "Screen", |ui| {
+                screens(ui, profile, &outputs, height + 133.0)
+            });
+            card(right, "Tablet area", |ui| {
+                tablet_area(ui, profile, surface, &outputs, height);
+            });
+        });
+    } else {
+        card(ui, "Screen", |ui| {
+            screens(ui, profile, &outputs, SCREENS_HEIGHT);
+        });
+        card(ui, "Tablet area", |ui| {
+            tablet_area(ui, profile, surface, &outputs, TABLET_HEIGHT);
+        });
+    }
     let after = (
         profile.mapping.clone(),
         profile.area.rotation,
@@ -83,7 +99,7 @@ fn bounds(outputs: &[OutputInfo]) -> Option<Rect> {
     })
 }
 
-fn screens(ui: &mut Ui, profile: &mut Profile, outputs: &[OutputInfo]) {
+fn screens(ui: &mut Ui, profile: &mut Profile, outputs: &[OutputInfo], height: f32) {
     let Some(desktop) = bounds(outputs).filter(|r| r.w > 0.0 && r.h > 0.0) else {
         ui.weak(
             "Inkdeck cannot list the monitors here, so the tablet covers the whole desktop. \
@@ -123,7 +139,7 @@ fn screens(ui: &mut Ui, profile: &mut Profile, outputs: &[OutputInfo]) {
     }
 
     let palette = theme::palette(ui);
-    let size = vec2(ui.available_width(), SCREENS_HEIGHT);
+    let size = vec2(ui.available_width(), height);
     let (outer, _) = ui.allocate_exact_size(size, Sense::hover());
     let canvas = fit_inside(outer.shrink(4.0), (desktop.w / desktop.h) as f32);
     for output in outputs {
@@ -177,7 +193,13 @@ fn screens(ui: &mut Ui, profile: &mut Profile, outputs: &[OutputInfo]) {
     }
 }
 
-fn tablet_area(ui: &mut Ui, profile: &mut Profile, surface: (f64, f64), outputs: &[OutputInfo]) {
+fn tablet_area(
+    ui: &mut Ui,
+    profile: &mut Profile,
+    surface: (f64, f64),
+    outputs: &[OutputInfo],
+    tall: f32,
+) {
     let ratio = screen_ratio(profile, surface, outputs);
     let config = &mut profile.area;
     ui.horizontal_wrapped(|ui| {
@@ -194,7 +216,8 @@ fn tablet_area(ui: &mut Ui, profile: &mut Profile, surface: (f64, f64), outputs:
         let lock = egui::Checkbox::new(&mut config.lock_aspect, "Keep screen shape");
         ui.add_enabled(ratio.is_some(), lock)
             .on_hover_text("With this on, a circle on the tablet is a circle on the screen.");
-        ui.separator();
+    });
+    ui.horizontal(|ui| {
         ui.label("Rotation");
         for rotation in Rotation::ALL {
             let label = format!("{}°", u16::from(rotation));
@@ -206,7 +229,7 @@ fn tablet_area(ui: &mut Ui, profile: &mut Profile, surface: (f64, f64), outputs:
 
     let (width, height) = config.rotation.size(surface.0, surface.1);
     let palette = theme::palette(ui);
-    let size = vec2(ui.available_width(), TABLET_HEIGHT);
+    let size = vec2(ui.available_width(), tall);
     let (outer, _) = ui.allocate_exact_size(size, Sense::hover());
     let canvas = fit_inside(outer.shrink(8.0), (width / height) as f32);
     let outline = Stroke::new(1.0, palette.outline);
@@ -224,7 +247,8 @@ fn tablet_area(ui: &mut Ui, profile: &mut Profile, surface: (f64, f64), outputs:
 
     ui.horizontal_wrapped(|ui| {
         millimetres(ui, config, (width, height), locked);
-        ui.separator();
+    });
+    ui.horizontal_wrapped(|ui| {
         ui.label("Outside the area:");
         ui.radio_value(&mut config.outside, OutsideArea::Clamp, "Stay at the edge");
         ui.radio_value(&mut config.outside, OutsideArea::Ignore, "Ignore the pen");

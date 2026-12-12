@@ -42,4 +42,5 @@ package() {
     install -Dm644 dist/io.github.inkdeck.desktop "$pkgdir/usr/share/applications/io.github.inkdeck.desktop"
     install -Dm644 dist/io.github.inkdeck.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.inkdeck.svg"
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 crates/inkdeck-gui/fonts/OFL.txt "$pkgdir/usr/share/licenses/$pkgname/FiraSans-OFL.txt"
 }

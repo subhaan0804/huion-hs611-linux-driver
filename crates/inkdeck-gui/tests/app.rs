@@ -419,3 +419,20 @@ fn screenshots() {
         }
     }
 }
+
+#[test]
+fn settings_wait_for_the_pen_to_lift_before_reaching_the_driver() {
+    let mut rig = Rig::new(config::Theme::Dark);
+    // As during a drag on a slider: the button is down while the draft changes.
+    rig.harness.drag_at(eframe::egui::pos2(600.0, 700.0));
+    rig.run();
+    rig.app().model.editor.as_mut().unwrap().draft.pen.smoothing = 0.5;
+    rig.run();
+    assert_eq!(rig.requests(), []);
+    rig.harness.drop_at(eframe::egui::pos2(600.0, 700.0));
+    rig.run();
+    assert!(matches!(
+        rig.requests()[..],
+        [Request::PreviewProfile { .. }]
+    ));
+}

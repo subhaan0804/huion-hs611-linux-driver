@@ -3,18 +3,19 @@
 use eframe::egui::{Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
 use inkdeck_core::pipeline::curve::bezier;
 
-use super::fit_inside;
 use crate::theme::{self, RADIUS};
 
 const HANDLE_RADIUS: f32 = 7.0;
 const SEGMENTS: usize = 64;
 
-/// `input` is the current pressure, shown as a dot on the curve.
-pub fn show(ui: &mut Ui, curve: &mut [f64; 4], input: Option<f64>, size: f32) {
+/// `input` is the current pressure, shown as a dot on the curve. The plot takes the full width.
+pub fn show(ui: &mut Ui, curve: &mut [f64; 4], input: Option<f64>, height: f32) {
     let palette = theme::palette(ui);
-    let (response, painter) = ui.allocate_painter(Vec2::splat(size), Sense::hover());
-    // Some layouts give out more width than was asked for.
-    let plot = fit_inside(response.rect.shrink(HANDLE_RADIUS + 2.0), 1.0);
+    let size = vec2(ui.available_width(), height);
+    let (_, response) = ui.allocate_exact_size(size, Sense::hover());
+    // Not clipped to the plot's own box, so that a handle at an edge is drawn whole.
+    let painter = ui.painter().clone();
+    let plot = response.rect.shrink2(vec2(0.0, HANDLE_RADIUS));
     painter.rect(
         plot,
         RADIUS / 2,
@@ -32,7 +33,7 @@ pub fn show(ui: &mut Ui, curve: &mut [f64; 4], input: Option<f64>, size: f32) {
     for (i, anchor) in [(0, (0.0, 0.0)), (1, (1.0, 1.0))] {
         let (x, y) = (2 * i, 2 * i + 1);
         let handle = to_screen(plot, curve[x], curve[y]);
-        let area = Rect::from_center_size(handle, Vec2::splat(HANDLE_RADIUS * 3.0));
+        let area = Rect::from_center_size(handle, Vec2::splat(HANDLE_RADIUS * 4.5));
         let drag = ui.interact(area, response.id.with(i), Sense::drag());
         if drag.dragged() {
             let delta = drag.drag_delta();

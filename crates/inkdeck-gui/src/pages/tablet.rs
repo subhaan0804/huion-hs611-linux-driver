@@ -9,10 +9,14 @@ use crate::actions::{Place, describe};
 use crate::model::{Live, Model};
 use crate::theme::{self, Palette, RADIUS};
 use crate::widgets::action_editor::{self, Choices};
-use crate::widgets::{card, fit_inside, place};
+use crate::widgets::{GUTTER, card, column, fit_inside, heading, panel, place};
 
 const STRIP: &str = "strip";
-const EDITOR_WIDTH: f32 = 350.0;
+const EDITOR_WIDTH: f32 = 360.0;
+/// The drawing stops growing here, so that it stays next to its editor on a wide screen.
+const MAX_DRAWING_HEIGHT: f32 = 560.0;
+/// Room kept under the drawing for the top keys and the strip.
+const BELOW_DRAWING: f32 = 200.0;
 
 pub struct TabletPage {
     /// The ID of a control, or [`STRIP`].
@@ -45,27 +49,32 @@ impl TabletPage {
         {
             self.layer = None;
         }
-        // Layers are an advanced feature, but existing ones stay reachable.
-        if choices.advanced || !profile.layers.is_empty() {
-            self.layer_bar(ui, profile);
-        } else {
-            self.layer = None;
-        }
-        ui.horizontal_top(|ui| {
-            let width = (ui.available_width() - EDITOR_WIDTH - theme::SPACING).max(300.0);
-            ui.vertical(|ui| {
-                ui.set_width(width);
-                self.drawing(ui, &model.device, profile, &model.live);
-                ui.weak("Click a control to change it. Controls light up when you use them.");
-                self.overview(ui, &model.device, profile);
-            });
-            ui.vertical(|ui| {
-                ui.set_width(EDITOR_WIDTH);
-                if self.selected == STRIP {
-                    strip_editor(ui, profile, choices);
-                } else {
-                    self.control_editor(ui, &model.device, profile, choices);
-                }
+        let [width, height] = model.device.body_mm;
+        let tallest = (ui.available_height() - BELOW_DRAWING).clamp(320.0, MAX_DRAWING_HEIGHT);
+        let beside = ui.available_width() - EDITOR_WIDTH - GUTTER;
+        let drawing = beside.min(tallest * (width / height) as f32).max(420.0);
+        column(ui, drawing + GUTTER + EDITOR_WIDTH, |ui| {
+            // Layers are an advanced feature, but existing ones stay reachable.
+            if choices.advanced || !profile.layers.is_empty() {
+                self.layer_bar(ui, profile);
+            } else {
+                self.layer = None;
+            }
+            ui.horizontal_top(|ui| {
+                ui.spacing_mut().item_spacing.x = GUTTER;
+                ui.vertical(|ui| {
+                    ui.set_width(drawing);
+                    self.drawing(ui, &model.device, profile, &model.live);
+                    self.overview(ui, &model.device, profile);
+                });
+                ui.vertical(|ui| {
+                    ui.set_width(EDITOR_WIDTH);
+                    if self.selected == STRIP {
+                        strip_editor(ui, profile, choices);
+                    } else {
+                        self.control_editor(ui, &model.device, profile, choices);
+                    }
+                });
             });
         });
     }
@@ -108,7 +117,7 @@ impl TabletPage {
         let [width, height] = device.body_mm;
         let ratio = (width / height) as f32;
         let available = ui.available_width();
-        let size = vec2(available, (available / ratio).min(520.0));
+        let size = vec2(available, available / ratio);
         let (outer, _) = ui.allocate_exact_size(size, Sense::hover());
         let body = fit_inside(outer, ratio);
         ui.painter().rect(
@@ -137,31 +146,48 @@ impl TabletPage {
             } else {
                 format!("{}: {text}", control.label)
             };
-            self.hotspot(ui, &control.id, rect, pressed, unmapped, &hover);
-            if rect.left() < active.left() {
-                summaries.push((rect, text, control.id == self.selected));
+            // A key at the side is picked by its description too, not only by its small shape.
+            let side = rect.left() < active.left();
+            let row = side.then(|| rect.with_max_x(active.right()));
+            let left = active.left();
+            self.hotspot(ui, &control.id, rect, row, left, pressed, unmapped, &hover);
+            if side {
+                summaries.push((
+                    rect,
+                    control.label.clone(),
+                    text,
+                    control.id == self.selected,
+                ));
             }
         }
         let strip = place(body, device.strip.rect);
-        self.hotspot(ui, STRIP, strip, live.strip.is_some(), false, "Touch strip");
+        let pressed = live.strip.is_some();
+        self.hotspot(ui, STRIP, strip, None, 0.0, pressed, false, "Touch strip");
         if let Some(position) = live.strip {
             finger(ui, palette, strip, position, device);
         }
 
         // The area next to the side keys is empty, so it has room for what they do.
         let painter = ui.painter().with_clip_rect(active);
-        for (rect, text, selected) in summaries {
+        for (rect, label, text, selected) in summaries {
+            let y = rect.center().y;
+            painter.text(
+                egui::pos2(active.left() + 12.0, y),
+                Align2::LEFT_CENTER,
+                label,
+                FontId::proportional(12.5),
+                palette.text_weak,
+            );
             let color = if selected {
                 palette.accent
             } else {
-                palette.text_weak
+                palette.text
             };
-            let position = egui::pos2(active.left() + 10.0, rect.center().y);
             painter.text(
-                position,
+                egui::pos2(active.left() + 72.0, y),
                 Align2::LEFT_CENTER,
                 text,
-                FontId::proportional(13.0),
+                FontId::proportional(14.0),
                 color,
             );
         }
@@ -180,20 +206,6 @@ impl TabletPage {
                 (control.id.clone(), format!("{} – {text}", control.label))
             })
             .collect();
-        ui.add_space(theme::SPACING);
-        egui::Grid::new("top-keys")
-            .num_columns(2)
-            .spacing(vec2(theme::SPACING, 4.0))
-            .show(ui, |ui| {
-                for (i, (id, text)) in top.into_iter().enumerate() {
-                    if ui.selectable_label(self.selected == id, text).clicked() {
-                        self.selected = id;
-                    }
-                    if i % 2 == 1 {
-                        ui.end_row();
-                    }
-                }
-            });
         let modes: Vec<&str> = profile
             .strip
             .modes
@@ -203,25 +215,60 @@ impl TabletPage {
         let strip = if modes.is_empty() {
             "Touch strip – Do nothing".to_owned()
         } else {
-            format!("Touch strip – {}", modes.join(" · "))
+            format!("Touch strip – {}", modes.join(", "))
         };
-        if ui.selectable_label(self.selected == STRIP, strip).clicked() {
-            self.selected = STRIP.to_owned();
-        }
+        panel(ui, |ui| {
+            // In line with the text of the rows below.
+            ui.horizontal(|ui| {
+                ui.add_space(ui.spacing().button_padding.x);
+                ui.label(heading("Top keys and touch strip"));
+            });
+            let count = if ui.available_width() >= 720.0 { 4 } else { 2 };
+            let gap = 16.0;
+            let width = (ui.available_width() - gap * (count - 1) as f32) / count as f32;
+            // Read down each column, as the keys are numbered.
+            let rows = top.len().div_ceil(count);
+            ui.horizontal_top(|ui| {
+                ui.spacing_mut().item_spacing.x = gap;
+                for column in top.chunks(rows) {
+                    ui.vertical(|ui| {
+                        ui.set_width(width);
+                        ui.spacing_mut().item_spacing.y = 2.0;
+                        for (id, text) in column {
+                            if list_row(ui, width, self.selected == *id, text).clicked() {
+                                self.selected = id.clone();
+                            }
+                        }
+                    });
+                }
+            });
+            ui.separator();
+            let width = ui.available_width();
+            if list_row(ui, width, self.selected == STRIP, &strip).clicked() {
+                self.selected = STRIP.to_owned();
+            }
+        });
+        ui.weak("Click a control to change it. Controls light up when you use them.");
     }
 
+    #[allow(clippy::too_many_arguments, reason = "one drawing call, two callers")]
     fn hotspot(
         &mut self,
         ui: &mut Ui,
         id: &str,
         rect: egui::Rect,
+        row: Option<egui::Rect>,
+        active_left: f32,
         pressed: bool,
         faded: bool,
         hover: &str,
     ) {
         let palette = theme::palette(ui);
         // Small shapes get a larger area to click.
-        let response = ui.interact(rect.expand(3.0), ui.scope_id().with(id), Sense::click());
+        let area = row
+            .map_or(rect, |row| row.with_min_x(rect.left()))
+            .expand(3.0);
+        let response = ui.interact(area, ui.scope_id().with(id), Sense::click());
         response.widget_info(|| {
             let enabled = ui.is_enabled();
             egui::WidgetInfo::labeled(egui::Role::Button, enabled, hover)
@@ -247,6 +294,15 @@ impl TabletPage {
         } else {
             fill
         };
+        if let Some(row) = row.filter(|_| selected || response.hovered()) {
+            let shade = if selected {
+                palette.accent_faint
+            } else {
+                palette.body
+            };
+            let row = row.expand2(vec2(0.0, 3.0)).with_min_x(active_left);
+            ui.painter().rect_filled(row, 0, shade);
+        }
         ui.painter()
             .rect(rect, rect.height() / 3.0, fill, stroke, StrokeKind::Inside);
         response.on_hover_text(hover);
@@ -314,6 +370,16 @@ impl TabletPage {
             }
         });
     }
+}
+
+/// A full-width entry of a list, with its text on the left.
+fn list_row(ui: &mut Ui, width: f32, selected: bool, text: &str) -> egui::Response {
+    let button = egui::Button::new(text)
+        .selected(selected)
+        .frame_when_inactive(selected)
+        .truncate()
+        .right_text("");
+    ui.add_sized([width, 28.0], button)
 }
 
 /// Changes the profile only if the action did. Otherwise, just looking at a control without

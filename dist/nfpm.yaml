@@ -55,6 +55,8 @@ contents:
     dst: /usr/share/icons/hicolor/scalable/apps/io.github.inkdeck.svg
   - src: LICENSE
     dst: /usr/share/doc/inkdeck/LICENSE
+  - src: crates/inkdeck-gui/fonts/OFL.txt
+    dst: /usr/share/doc/inkdeck/FiraSans-OFL.txt
 
 scripts:
   postinstall: dist/postinstall.sh

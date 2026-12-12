@@ -10,7 +10,6 @@ use inkdeck_ipc::{Event, PenEvent, Request};
 use crate::backend::{Snapshot, Task, Update};
 
 const MAX_RAW_LINES: usize = 200;
-const MAX_INK_POINTS: usize = 20_000;
 
 pub struct Model {
     pub device: Arc<DeviceDescription>,
@@ -47,17 +46,6 @@ pub struct Live {
     pub pen: Option<PenEvent>,
     pub rate: Option<u32>,
     pub raw: VecDeque<String>,
-    /// Strokes on the test canvas.
-    pub ink: VecDeque<InkPoint>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct InkPoint {
-    pub x: f64,
-    pub y: f64,
-    pub pressure: f64,
-    /// True for the first point of a stroke.
-    pub starts: bool,
 }
 
 impl Editor {
@@ -102,10 +90,7 @@ impl Model {
             }
             Update::Disconnected(reason) => {
                 self.connection = Connection::Lost(reason);
-                self.live = Live {
-                    ink: std::mem::take(&mut self.live.ink),
-                    ..Live::default()
-                };
+                self.live = Live::default();
                 // A new connection starts without a preview. The draft itself is kept.
                 if let Some(editor) = &mut self.editor {
                     editor.previewed = None;
@@ -240,7 +225,7 @@ impl Live {
                 self.pressed.remove(&id);
             }
             Event::Strip { position } => self.strip = position,
-            Event::Pen { pen } => self.pen(pen),
+            Event::Pen { pen } => self.pen = Some(pen),
             Event::ReportRate { per_second } => self.rate = Some(per_second),
             Event::Raw { data } => {
                 if self.raw.len() == MAX_RAW_LINES {
@@ -256,23 +241,6 @@ impl Live {
             | Event::SettingsChanged
             | Event::OutputsChanged => {}
         }
-    }
-
-    fn pen(&mut self, pen: PenEvent) {
-        let was_drawing = self.pen.is_some_and(|pen| pen.touching && pen.in_range);
-        if pen.touching && pen.in_range {
-            if self.ink.len() == MAX_INK_POINTS {
-                self.ink.pop_front();
-            }
-            let PenEvent { x, y, pressure, .. } = pen;
-            self.ink.push_back(InkPoint {
-                x,
-                y,
-                pressure,
-                starts: !was_drawing,
-            });
-        }
-        self.pen = Some(pen);
     }
 }
 
@@ -404,26 +372,6 @@ mod tests {
         model.update(snapshot(&[("default", Profile::new("Default"))]));
         assert_eq!(draft(&mut model).name, "Mine");
         assert_eq!(previews(&mut model).len(), 1);
-    }
-
-    #[test]
-    fn strokes_start_when_the_pen_touches() {
-        let mut model = model();
-        for touching in [true, true, false, true] {
-            let pen = PenEvent {
-                x: 0.5,
-                y: 0.5,
-                raw_pressure: 0.5,
-                pressure: 0.5,
-                tilt_x: 0,
-                tilt_y: 0,
-                in_range: true,
-                touching,
-            };
-            model.update(Update::Event(Event::Pen { pen }));
-        }
-        let starts: Vec<bool> = model.live.ink.iter().map(|point| point.starts).collect();
-        assert_eq!(starts, [true, false, true]);
     }
 
     #[test]

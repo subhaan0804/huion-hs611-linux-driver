@@ -14,6 +14,7 @@ use crate::pages::tablet::TabletPage;
 use crate::pages::{Page, diagnostics, mapping, settings};
 use crate::theme;
 use crate::widgets::action_editor::Choices;
+use crate::widgets::column;
 
 pub struct App {
     backend: Backend,
@@ -70,6 +71,8 @@ impl App {
             .exact_size(150.0)
             .resizable(false)
             .show(ui, |ui| {
+                // Tall enough to hit with the pen.
+                ui.spacing_mut().interact_size.y = 36.0;
                 let advanced = self.model.advanced();
                 if self.page.is_advanced() && !advanced {
                     self.page = Page::Tablet;
@@ -90,7 +93,11 @@ impl App {
                 .show(ui, |ui| self.page(ui));
         });
 
-        self.model.sync_preview();
+        // Not during a drag: the driver lets go of the pen when its settings change, which would
+        // end the drag after its first movement.
+        if !ui.input(|input| input.pointer.any_down()) {
+            self.model.sync_preview();
+        }
         for task in self.model.tasks.drain(..) {
             self.backend.send(task);
         }
@@ -117,12 +124,15 @@ impl App {
         }
         let choices = self.choices();
         match self.page {
+            // These two size their own columns.
             Page::Tablet => self.tablet.show(ui, &mut self.model, &choices),
             Page::Pen => self.pen.show(ui, &mut self.model, &choices),
-            Page::Mapping => mapping::show(ui, &mut self.model),
-            Page::Profiles => self.profiles.show(ui, &mut self.model, &choices),
-            Page::Settings => settings::show(ui, &mut self.model),
-            Page::Diagnostics => diagnostics::show(ui, &mut self.model),
+            Page::Mapping => column(ui, 1400.0, |ui| mapping::show(ui, &mut self.model)),
+            Page::Profiles => column(ui, 900.0, |ui| {
+                self.profiles.show(ui, &mut self.model, &choices);
+            }),
+            Page::Settings => column(ui, 720.0, |ui| settings::show(ui, &mut self.model)),
+            Page::Diagnostics => column(ui, 1100.0, |ui| diagnostics::show(ui, &mut self.model)),
         }
     }
 
