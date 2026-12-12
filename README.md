@@ -1,36 +1,37 @@
+<div align="center">
+
+<img src="dist/io.github.inkdeck.svg" width="96" alt="Inkdeck logo" />
+
 # Inkdeck
 
-**A Linux driver and settings app for the Huion HS611 graphics tablet.**
+**A Linux driver and settings app for the Huion HS611 graphics tablet.**<br />
+Pen with pressure and tilt, ten express keys, the touch strip and eight media keys, on Wayland and X11.
 
-[![CI](https://github.com/subhaan0804/huion-hs611-linux-driver/actions/workflows/ci.yml/badge.svg)](https://github.com/subhaan0804/huion-hs611-linux-driver/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/subhaan0804/huion-hs611-linux-driver?include_prereleases&sort=semver)](https://github.com/subhaan0804/huion-hs611-linux-driver/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/subhaan0804)
+[![CI](https://shieldcn.dev/github/ci/subhaan0804/huion-hs611-linux-driver.svg)](https://github.com/subhaan0804/huion-hs611-linux-driver/actions/workflows/ci.yml)
+[![License](https://shieldcn.dev/github/license/subhaan0804/huion-hs611-linux-driver.svg?logo=lu:Scale)](LICENSE)
+[![Platform](https://shieldcn.dev/badge/platform-Linux.svg?logo=linux)](#install)
+[![Built with Rust](https://shieldcn.dev/badge/built_with-Rust.svg?logo=rust)](#development)
+[![Sponsor](https://shieldcn.dev/badge/sponsor-Buy_Me_a_Coffee.svg?logo=buymeacoffee)](https://buymeacoffee.com/subhaan0804)
 
-![Rust](https://img.shields.io/badge/Rust-18181B?style=flat&logo=rust&logoColor=white)
-![Linux](https://img.shields.io/badge/Linux-18181B?style=flat&logo=linux&logoColor=FCC624)
-![Wayland](https://img.shields.io/badge/Wayland-18181B?style=flat&logo=wayland&logoColor=FFBC00)
+[**Install**](#install) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Default controls](#default-controls) &nbsp;·&nbsp; [Troubleshooting](#troubleshooting) &nbsp;·&nbsp; [Report a bug](https://github.com/subhaan0804/huion-hs611-linux-driver/issues)
 
-Every control on the HS611 works and can be changed: the pen with pressure and tilt, both pen buttons,
-the ten express keys, the touch strip and the eight media keys. Works on Wayland and X11. Tested daily with a
-real HS611 on KDE Plasma (Wayland).
+<img src="docs/screenshots/tablet.png" width="860" alt="The Tablet page: express keys and their actions, with the options for key 4 open" />
 
-This is an independent project. It is not made or endorsed by Huion.
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/pen.png" width="420" alt="The Pen page: pressure curve, smoothing and pen buttons" /></td>
+    <td align="center"><img src="docs/screenshots/mapping.png" width="420" alt="The Mapping page: screen and tablet area" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Pressure and pen buttons</sub></td>
+    <td align="center"><sub>Screen mapping</sub></td>
+  </tr>
+</table>
 
-## Contents
+</div>
 
-- [Features](#features)
-- [How it compares](#how-it-compares)
-- [Install](#install)
-- [Default controls](#default-controls)
-- [Using the settings app](#using-the-settings-app)
-- [Troubleshooting](#troubleshooting)
-- [Reporting a problem](#reporting-a-problem)
-- [Uninstall](#uninstall)
-- [Performance](#performance)
-- [Development](#development)
-- [License](#license)
-- [Support](#support)
+Tested daily with a real HS611 on KDE Plasma (Wayland). This is an independent project, not made or endorsed by
+Huion.
 
 ## Features
 
@@ -60,16 +61,45 @@ Tested on the same HS611 in December 2026. Details in [docs/comparison.md](docs/
 
 ## Install
 
-Download the package for your system from the
-[Releases](https://github.com/subhaan0804/huion-hs611-linux-driver/releases) page.
+There are no prebuilt packages yet, so you build from source. You need Git and Rust 1.95 or newer.
 
-| System | Command |
-|---|---|
-| Ubuntu 22.04+, Debian 12+, Linux Mint, Pop!_OS | `sudo apt install ./inkdeck_*_amd64.deb` |
-| Fedora, openSUSE | `sudo dnf install ./inkdeck-*.x86_64.rpm` |
-| Arch, CachyOS, Manjaro, EndeavourOS | `paru -S inkdeck` or `yay -S inkdeck` |
+```sh
+git clone https://github.com/subhaan0804/huion-hs611-linux-driver.git
+cd huion-hs611-linux-driver
+```
 
-The driver starts by itself at every login. To start it now without logging out:
+<details>
+<summary><b>Arch, CachyOS, Manjaro, EndeavourOS</b></summary>
+<br />
+
+```sh
+cd dist && makepkg -si
+```
+
+</details>
+
+<details>
+<summary><b>Ubuntu, Debian, Fedora and other distributions</b></summary>
+<br />
+
+On Debian and Ubuntu, first install the build libraries: `sudo apt install build-essential pkg-config libudev-dev`.
+
+```sh
+cargo build --release --locked
+sudo install -Dm755 -t /usr/bin target/release/{inkdeck,inkdeckd,inkdeckctl,inkdeck-probe}
+sudo install -Dm644 -t /usr/lib/systemd/user dist/inkdeck.service
+sudo install -Dm644 -t /usr/share/applications dist/io.github.inkdeck.desktop
+sudo install -Dm644 -t /usr/share/icons/hicolor/scalable/apps dist/io.github.inkdeck.svg
+sudo sh dist/install-udev.sh    # access to the tablet; unplug and replug it afterwards
+systemctl --user daemon-reload
+systemctl --user enable inkdeck
+```
+
+</details>
+
+### Start it
+
+The driver starts by itself at every login. To start it now:
 
 ```sh
 systemctl --user start inkdeck
@@ -149,11 +179,22 @@ so logging costs nothing while you draw.
 
 ## Uninstall
 
-| System | Command |
-|---|---|
-| Ubuntu, Debian | `sudo apt remove inkdeck` |
-| Fedora, openSUSE | `sudo dnf remove inkdeck` |
-| Arch and derivatives | `sudo pacman -R inkdeck` |
+On Arch and derivatives: `sudo pacman -R inkdeck`.
+
+<details>
+<summary><b>If you installed by hand</b></summary>
+<br />
+
+```sh
+systemctl --user disable --now inkdeck
+sudo rm /usr/bin/{inkdeck,inkdeckd,inkdeckctl,inkdeck-probe} \
+  /usr/lib/systemd/user/inkdeck.service \
+  /usr/share/applications/io.github.inkdeck.desktop \
+  /usr/share/icons/hicolor/scalable/apps/io.github.inkdeck.svg \
+  /etc/udev/rules.d/70-inkdeck.rules /etc/modules-load.d/inkdeck.conf
+```
+
+</details>
 
 Your settings stay in `~/.config/inkdeck/`. Delete that folder to remove them too.
 
@@ -175,6 +216,10 @@ The tablet sends a report every 4 ms, so the driver adds well under 1% to that.
 `inkdeckd --stats` measures it on your own machine.
 
 ## Development
+
+<details>
+<summary><b>Build, test and crate layout</b></summary>
+<br />
 
 ```sh
 make check                    # format, lint and tests
@@ -199,9 +244,14 @@ cargo run -p inkdeck-daemon -- --replay fixtures/keys.bin --dry-run --repeat --c
 The tablet's report format is documented in [docs/protocol.md](docs/protocol.md).
 Releases are built by GitHub Actions when a `v*` tag is pushed.
 
+</details>
+
 ## License
 
-[MIT](LICENSE)
+[![License: MIT](https://shieldcn.dev/github/license/subhaan0804/huion-hs611-linux-driver.svg?logo=lu:Scale)](LICENSE)
+
+Inkdeck is released under the [MIT License](LICENSE). You can use, change and share it, including in commercial work,
+as long as you keep the copyright notice.
 
 ## Support
 
