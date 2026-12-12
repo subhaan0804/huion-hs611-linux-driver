@@ -78,30 +78,40 @@ The tablet sends a report every 4 ms, so the driver adds well under 1% to that.
 
 ## Install
 
-There are no prebuilt packages yet, so you build from source. You need Git and Rust 1.95 or newer.
+Packages for x86_64 are on the [latest release](https://github.com/subhaan0804/huion-hs611-linux-driver/releases/latest) page.
+They set up access to the tablet and start the driver at every login.
+
+**Ubuntu 22.04+, Debian 12+, Linux Mint, Pop!_OS:** download the `.deb`, then run this in the folder that holds it:
+
+```sh
+sudo apt install ./inkdeck_*.deb
+```
+
+**Fedora:** download the `.rpm`, then:
+
+```sh
+sudo dnf install ./inkdeck-*.rpm
+```
+
+**Arch, CachyOS, Manjaro, EndeavourOS:** there is no AUR package yet, so build it from the checkout. You need Git and
+Rust 1.95 or newer.
+
+```sh
+git clone https://github.com/subhaan0804/huion-hs611-linux-driver.git
+cd huion-hs611-linux-driver/dist
+makepkg -si
+```
+
+<details>
+<summary><b>Other distributions, or building from source by hand</b></summary>
+<br />
+
+You need Git, Rust 1.95 or newer and systemd. On Debian and Ubuntu, also install the build libraries:
+`sudo apt install build-essential pkg-config libudev-dev`.
 
 ```sh
 git clone https://github.com/subhaan0804/huion-hs611-linux-driver.git
 cd huion-hs611-linux-driver
-```
-
-<details>
-<summary><b>Arch, CachyOS, Manjaro, EndeavourOS</b></summary>
-<br />
-
-```sh
-cd dist && makepkg -si
-```
-
-</details>
-
-<details>
-<summary><b>Ubuntu, Debian, Fedora and other distributions</b></summary>
-<br />
-
-On Debian and Ubuntu, first install the build libraries: `sudo apt install build-essential pkg-config libudev-dev`.
-
-```sh
 cargo build --release --locked
 sudo install -Dm755 -t /usr/bin target/release/{inkdeck,inkdeckd,inkdeckctl,inkdeck-probe}
 sudo install -Dm644 -t /usr/lib/systemd/user dist/inkdeck.service
@@ -196,7 +206,7 @@ so logging costs nothing while you draw.
 
 ## Uninstall
 
-On Arch and derivatives: `sudo pacman -R inkdeck`.
+Run the line for your system: `sudo pacman -R inkdeck`, `sudo apt remove inkdeck` or `sudo dnf remove inkdeck`.
 
 <details>
 <summary><b>If you installed by hand</b></summary>
