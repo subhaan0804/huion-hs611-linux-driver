@@ -1,0 +1,72 @@
+# Once a day, save release download counts (and, if a token is set, repo views and
+# clones) to CSV files on the `stats` branch. GitHub only keeps traffic for 14 days,
+# so this keeps the full history. Nothing is collected from users of the app.
+name: Stats
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stats
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    env:
+      HAS_TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Open the stats branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin stats >/dev/null; then
+            git fetch origin stats
+            git worktree add stats-tree origin/stats
+            git -C stats-tree checkout -B stats
+          else
+            git worktree add --detach stats-tree
+            git -C stats-tree checkout --orphan stats
+            git -C stats-tree rm -rfq .
+          fi
+
+      - name: Release downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          f=stats-tree/downloads.csv
+          [ -f "$f" ] || echo "date,tag,asset,downloads" > "$f"
+          today=$(date -u +%F)
+          gh api --paginate "repos/${{ github.repository }}/releases" \
+            --jq '.[] | .tag_name as $t | .assets[] | [$t, .name, .download_count] | @csv' \
+          | sed "s/^/$today,/" >> "$f"
+
+      - name: Views and clones
+        env:
+          GH_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
+        if: env.HAS_TRAFFIC_TOKEN == 'true'
+        run: |
+          f=stats-tree/traffic.csv
+          [ -f "$f" ] || echo "date,views,unique_views,clones,unique_clones" > "$f"
+          r="repos/${{ github.repository }}/traffic"
+          gh api "$r/views" --jq '.views[] | [(.timestamp[:10]), .count, .uniques] | @csv' > views.csv
+          gh api "$r/clones" --jq '.clones[] | [(.timestamp[:10]), .count, .uniques] | @csv' > clones.csv
+          # One row per day; a newer reading of the same day replaces the older one.
+          join -t, -a1 -a2 -e0 -o 0,1.2,1.3,2.2,2.3 <(sort views.csv) <(sort clones.csv) > new.csv
+          { tail -n +2 "$f"; cat new.csv; } | tac | sort -s -t, -k1,1 -u > merged.csv
+          { echo "date,views,unique_views,clones,unique_clones"; cat merged.csv; } > "$f"
+
+      - name: Save
+        run: |
+          cd stats-tree
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -qm "stats: $(date -u +%F)"
+          git push origin stats
