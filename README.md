@@ -57,24 +57,25 @@ Tested on the same HS611 in December 2026. Details in [docs/comparison.md](docs/
 | Express keys | – | – | Yes | Not tested | **Yes** |
 | Touch strip | – | – | Misread as keys 9 and 10 | Not tested | **Yes** |
 | Remap media keys | – | – | No | Not tested | **Yes** |
-| Wayland | – | – | Yes | No (needs X11) | **Yes** |
+| Wayland | – | – | Yes | No (X11 only) | **Yes** |
 
 ## Performance
 
-Measured with recordings of a real HS611 on an 8-core machine running KDE Plasma:
+Measured in December 2026 on a 4-core, 8-thread desktop (i3-10105) running KDE Plasma:
 
 | Measurement | Result |
 |---|---|
-| Processing one report | 0.1 µs on average |
-| From reading a report to its output being ready | 3.8 µs on average, 33 µs at the 99th percentile |
-| Wake-up delay, idle machine | 66 µs median |
-| Wake-up delay, all cores busy | 66 µs median, 524 µs at the 99th percentile |
+| Processing one report | under 0.1 µs |
+| From reading a report to its output being ready | 2 to 4 µs on average, at most 33 µs at the 99th percentile |
+| Wake-up delay, typical (median) | under 0.14 ms, idle or with all cores busy |
+| Wake-up delay, 99th percentile | usually under 5 ms; 17 ms in the worst run |
 | CPU while drawing | about 0.2% of one core |
-| CPU while idle | none |
-| Memory | 9 MB |
+| CPU while idle | too little to measure over 60 s |
+| Memory, background driver | 9 MB |
+| Memory, settings app while open | about 100 MB |
 
-The tablet sends a report every 4 ms, so the driver adds well under 1% to that.
-`inkdeckd --stats` measures it on your own machine.
+Timing and drawing CPU come from replaying recordings of a real HS611 without writing to the virtual devices. The
+tablet sends a report every 4 ms. `inkdeckd --stats` measures the driver on your own machine.
 
 ## Install
 

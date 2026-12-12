@@ -1,7 +1,7 @@
 # Other Linux drivers and the HS611
 
-Tested 2026-12-10 on CachyOS, kernel 7.3.6, KDE Plasma (Wayland), HS611 firmware `HUION_T19c_260128`
-(USB ID `256c:006f`). Every test ran in throwaway containers, and nothing was installed on the host.
+Tested 2026-12-10 and re-checked 2026-12-12 on CachyOS, kernel 7.3.6, KDE Plasma (Wayland), HS611 firmware `HUION_T19c_260128`
+(USB ID `256c:006f`). The other drivers ran or were built in throwaway containers, and none was installed on the host.
 
 | | Kernel `hid-uclogic` | DIGImend | OpenTabletDriver 0.6.8.1 | Inkdeck |
 |---|---|---|---|---|
@@ -13,6 +13,7 @@ Tested 2026-12-10 on CachyOS, kernel 7.3.6, KDE Plasma (Wayland), HS611 firmware
 | Touch strip | — | has generic strip code, untested | **misread as express keys 9 and 10** (see below) | works, remappable |
 | 8 media keys | fixed functions through `hid-generic` | — | **not handled**: they pass through `hid-generic` with fixed functions and can't be remapped | remappable |
 | Per-app profiles | — | — | no (presets only) | yes (KWin) |
+| Memory of the background process, idle (resident) | — | — | 70 MB | 9 MB |
 | System changes needed | — | DKMS kernel module | udev rule, USB access, blocks `hid_uclogic` and `wacom` through modprobe | udev rule |
 
 Notes from the OpenTabletDriver run (two runs; the second was guided and timestamped, with raw reports recorded):
@@ -28,11 +29,33 @@ Notes from the OpenTabletDriver run (two runs; the second was guided and timesta
 * Its virtual pen sent "pen in range" once and never "out of range" during the whole session.
 * It must read USB string descriptors through `/dev/bus/usb`, not only hidraw.
 
-## Huion's official Linux driver (not tested here)
+## Re-checks on 2026-12-12
 
-What its users report (December 2026). None of these reports is about the HS611 itself.
+* **Touch strip in OpenTabletDriver.** The parser built from the `v0.6.8.1` release source was given the strip reports
+  in `fixtures/strip.bin`. It reported these express keys for strip positions 1 to 8: 9; 10; 9+10; 11; 9+11; 10+11;
+  9+10+11; 12. The tablet has ten keys, so only 9 and 10 have any effect.
+* **DIGImend** (last commit 2025-01-02) still fails to build, on kernel 7.3.8, at `del_timer_sync`.
+* **Kernel.** `hid-uclogic` in the upstream master branch lists Huion IDs `006d` and `006e`, not `006f`.
+* **Memory and idle CPU.** With the tablet connected, `inkdeckd` used 9.4 MB resident (6.8 MB proportional) and
+  OpenTabletDriver's daemon 69.9 MB (66.4 MB). Neither used measurable CPU over 60 idle seconds. CPU use while drawing
+  and latency were not compared.
 
-* Huion says it needs an X11 session and has no Wayland support yet. Its install script switches sessions back to X11 and only handles GDM.
+## Huion's official Linux driver (inspected, not run)
+
+Version 15.0.0.175, the `tar.xz` package from Huion's server, unpacked and read without installing it.
+
+* It includes files for the HS611 (`HUION_T19c`).
+* Its install guide lists Ubuntu as the only supported system.
+* It ships only Qt's X11 (`xcb`) display plugin, and `install.sh` edits the GDM settings to turn Wayland off and make
+  X11 the default session. It does not do this for other login managers.
+* `install.sh` also makes `/usr/lib/huiontablet` writable by every user, and its udev rules do the same for
+  `/dev/uinput`, `/dev/uhid` and every USB device with Huion's vendor ID.
+* How it behaves with the tablet was not tested. It is closed source.
+
+### What its users report
+
+Collected in December 2026 and not checked by this project. None of these reports is about the HS611 itself.
+
 * AUR package `huiontablet`: 15.0.0.162, flagged out of date; Huion's current release is 15.0.0.175. Each release targets
   particular models, and the download page always serves the newest for Linux, so older tablets can get a version that
   does not speak their protocol.
